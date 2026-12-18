@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indicadores · Ciclo de compra</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="marca"><b>Indicadores</b><span>Ciclo de compra: de la orden a la factura ingresada</span></div>
+  <div id="estado" class="estado" role="status">Cargando datos…</div>
+</header>
+
+<main>
+  <section class="filtros" aria-label="Filtros">
+    <label>Empresa<select id="fEmp"></select></label>
+    <label>Desde<select id="fDesde"></select></label>
+    <label>Hasta<select id="fHasta"></select></label>
+    <label class="ancho">Proveedor<select id="fProv"></select></label>
+    <label>Etapa actual<select id="fEta"></select></label>
+    <label class="ancho">Factura<input id="fTxt" type="search" placeholder="Buscar serie-número"></label>
+    <label class="chk"><input id="fObs" type="checkbox"> Solo con productos observados</label>
+    <button id="fLimpiar" type="button">Limpiar filtros</button>
+  </section>
+  <p class="nota">El mes es el de emisión de la factura (o el de llegada, si no tiene XML). Los días son días calendario.</p>
+
+  <section aria-labelledby="tCiclo">
+    <h2 id="tCiclo">Tiempos por tramo del ciclo</h2>
+    <p class="sub">Mediana de días de cada tramo, con el promedio, cuántas facturas tienen el dato y qué parte se hizo dentro del plazo.</p>
+    <div id="ciclo" class="ciclo"></div>
+  </section>
+
+  <section aria-labelledby="tMes">
+    <h2 id="tMes">Evolución por mes</h2>
+    <p class="sub">Mediana de días de cada tramo por mes. La línea punteada es el plazo.</p>
+    <div id="meses" class="multiples"></div>
+  </section>
+
+  <div class="dos">
+    <section aria-labelledby="tEta">
+      <h2 id="tEta">¿Dónde están hoy las facturas?</h2>
+      <p class="sub">Etapa actual de las facturas del periodo filtrado.</p>
+      <div id="etapas"></div>
+    </section>
+    <section aria-labelledby="tObs">
+      <h2 id="tObs">Observados al llegar</h2>
+      <p class="sub">Facturas con productos observados (por devolver, devueltos o con nota de crédito).</p>
+      <div id="observ"></div>
+    </section>
+  </div>
+
+  <section aria-labelledby="tProv">
+    <h2 id="tProv">Por proveedor</h2>
+    <p class="sub">Mediana de días por tramo. Haz clic en un título para ordenar; clic en un proveedor para filtrarlo.</p>
+    <div class="tabla"><table id="tablaProv"></table></div>
+  </section>
+
+  <section aria-labelledby="tDet">
+    <div class="titBtn"><h2 id="tDet">Detalle de facturas</h2><button id="bCsv" type="button">Descargar CSV</button></div>
+    <p class="sub" id="detSub"></p>
+    <div class="tabla"><table id="tablaDet"></table></div>
+  </section>
+</main>
+
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
