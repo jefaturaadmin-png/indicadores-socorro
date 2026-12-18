@@ -32,6 +32,10 @@ for (let i = 0; i < 120 && !(await visible('#app')); i++) {
   await page.waitForTimeout(1000);
 }
 if (!(await visible('#app'))) throw new Error('Observados no abrió después de iniciar sesión.');
+// Antes de abrir el seguimiento, esperar a que Observados cargue su configuración (lista de empresas)
+await page.waitForFunction(() => document.querySelectorAll('#gEmp option').length > 0, null, { timeout: 120000 })
+  .catch(() => { throw new Error('Observados no cargó la lista de empresas (config/pagos).'); });
+await page.waitForTimeout(2000);
 const tab = page.locator('nav button[data-v="vSegC"]');
 if (!(await tab.count())) throw new Error('El usuario no tiene el permiso «Seguimiento de compras».');
 await tab.first().click();
