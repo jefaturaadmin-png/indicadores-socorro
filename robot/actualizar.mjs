@@ -25,7 +25,13 @@ if (await visible('#login')) {
   await page.fill('#lc', CLAVE);
   await page.locator('#fLogin').evaluate((f) => f.requestSubmit());
 }
-await page.locator('#app').waitFor({ state: 'visible', timeout: 120000 });
+for (let i = 0; i < 120 && !(await visible('#app')); i++) {
+  if (await visible('#cambio')) throw new Error('Observados pide cambiar la contraseña temporal: entra una vez como el robot, crea su contraseña y actualiza el secreto OBS_CLAVE.');
+  const m = (await page.locator('#loginMsg').innerText().catch(() => '')).trim();
+  if (m && i > 5) throw new Error('No se pudo iniciar sesión: ' + m);
+  await page.waitForTimeout(1000);
+}
+if (!(await visible('#app'))) throw new Error('Observados no abrió después de iniciar sesión.');
 const tab = page.locator('nav button[data-v="vSegC"]');
 if (!(await tab.count())) throw new Error('El usuario no tiene el permiso «Seguimiento de compras».');
 await tab.first().click();
