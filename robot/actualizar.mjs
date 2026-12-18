@@ -64,6 +64,24 @@ for (const e of empresas) {
   });
 }
 
+// Las recepciones sin XML no dicen de qué empresa son, y Observados las repite en cada empresa.
+// Se deja una sola: si alguna empresa tiene el XML de esa factura, sobra; si no, va a la empresa en cuyo
+// LolFar aparece; si tampoco, a «Empresa no identificada».
+{
+  const clave = (r) => String(r.d).toUpperCase().replace(/[\s-]+/g, '').replace(/^([A-Z]+\d*?)0+/, '$1');
+  const conXml = new Set(filas.filter((r) => r.e).map(clave)), sinXml = new Map();
+  const n = (r) => ['r', 'v', 'c', 'l'].filter((c) => r[c]).length + (r.s === 'L' ? 1 : 0);
+  for (let i = filas.length - 1; i >= 0; i--) {
+    const r = filas[i]; if (r.e) continue;
+    filas.splice(i, 1);
+    const k = clave(r); if (conXml.has(k)) continue;
+    const a = sinXml.get(k); if (!a || n(r) > n(a)) sinXml.set(k, r);
+  }
+  sinXml.forEach((r) => { if (!r.l) r.emp = 'NA'; filas.push(r); });
+  if ([...sinXml.values()].some((r) => r.emp === 'NA')) empresas.push({ k: 'NA', nombre: 'Empresa no identificada (sin XML)' });
+  console.log(`Recepciones sin XML, sin repetir: ${sinXml.size}`);
+}
+
 // Productos observados por factura: de la copia que Observados ya tiene en el navegador (0 lecturas)
 await page.waitForTimeout(3000);
 const obs = await page.evaluate(async (SDK) => {
