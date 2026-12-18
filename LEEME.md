@@ -14,18 +14,24 @@ Solo lee datos; no escribe nada.
 | Revisado → conformidad de Compras | Observados | ✅ |
 | Conformidad → factura ingresada (LolFar) | Observados | ✅ |
 
-Observados (pestaña **Seguimiento de compras**) publica un resumen en la colección pública `indPub`
-de Firestore (proyecto `socorro-19056`): solo fechas por etapa, proveedor, etapa y cantidad de productos
-observados; **sin montos**. Se publica solo al cargar el seguimiento (como mucho cada 20 minutos) o con el
-botón **Publicar indicadores**. Esta página lee ese resumen por la API REST de Firestore.
+**Observados no se modifica.** Un robot (`robot/actualizar.mjs`, GitHub Actions `actualizar.yml`) entra a
+observados.fssocorro.com con un usuario solo de consulta, abre **Seguimiento de compras** y guarda lo que la
+propia página calcula en `datos.json` (fechas por etapa, proveedor, etapa y cantidad de productos observados;
+**sin montos**). La página lee solo ese archivo: abrirla no gasta lecturas de Firebase.
+
+Lecturas: el navegador del robot (carpeta `.perfil`) se guarda entre ejecuciones con la caché de GitHub Actions,
+así que Observados solo descarga lo que cambió desde la vez anterior (la primera vez lee todo, como una PC nueva).
+`datos.json` trae `lecturasHoy`, el contador de lecturas que lleva Observados.
 
 Plazos usados para el "% dentro del plazo": llegada 7 días, revisión 2, conformidad 3, ingreso 3, total 8
 (los mismos que marca Observados). Se cambian en `app.js` (`TRAMOS`).
 
 ## Puesta en marcha
 
-1. En Observados, publicar la versión que trae el botón **Publicar indicadores**.
-2. Firebase (proyecto socorro-19056) → Firestore → **Reglas**: pegar el `firestore.rules` de Observados → **Publicar**
-   (agrega `match /indPub/{id}` con lectura pública).
-3. Entrar a Observados → Seguimiento de compras → **Publicar indicadores**.
-4. Esta página se publica con GitHub Pages (rama `main`, carpeta raíz).
+1. En Observados, crear un usuario para el robot con permiso solo de **ver** «Seguimiento de compras»
+   y «Observaciones» (nada de crear, cambiar ni borrar).
+2. GitHub → este repositorio → Settings → Secrets and variables → Actions → **New repository secret**:
+   `OBS_USUARIO` (el usuario, sin @) y `OBS_CLAVE` (su contraseña).
+3. Settings → Pages → rama `main`, carpeta `/ (root)`.
+4. Actions → **Actualizar indicadores** → **Run workflow** para la primera carga.
+   Después se actualiza solo todos los días a las 6:17 a. m. (hora de Lima).

@@ -1,14 +1,10 @@
 /* Indicadores del ciclo de compra.
-   Lee, sin iniciar sesión, el resumen que publica Observados (Seguimiento de compras → «Publicar indicadores»)
-   en la colección pública indPub de Firestore. No escribe nada.
-   Cada documento segC_<empresa>_<AAAA-MM> trae en `j` la lista de facturas de ese mes:
-     d: factura, p: proveedor, s: etapa (T R V C L X), e: emitida (XML), r: recibida, v: revisada,
-     c: conformidad de Compras, l: ingresada a LolFar, o: productos observados */
+   Lee datos.json, que el robot (robot/actualizar.mjs, GitHub Actions) arma una vez al día desde Observados.
+   Quien abre esta página no gasta ninguna lectura de Firebase.
+   Cada fila: d factura, p proveedor, emp empresa, s etapa (T R V C L X), e emitida (XML), r recibida,
+   v revisada, c conformidad de Compras, l ingresada a LolFar, o productos observados */
 (() => {
   'use strict';
-  const FS = 'https://firestore.googleapis.com/v1/projects/socorro-19056/databases/(default)/documents/indPub';
-  const KEY = 'AIzaSyBpWaXWJ1S7AEd9H44v6BYxz3nJLw0MoaA'; // clave pública de la web de Observados
-
   // Tramos del ciclo. Los de Compras quedan a la espera de conectar el Sistema de Compras.
   const TRAMOS = [
     { k: 'oc', eti: 'Compras', nom: 'Orden de compra → primera respuesta', pend: true },
@@ -37,38 +33,16 @@
   const orden = { prov: { col: 'n', dir: -1 }, det: { col: 'r', dir: -1 } };
 
   /* ---------- lectura ---------- */
-  const valor = (v) => { // valor de la API REST de Firestore → JS
-    if (!v) return null;
-    if ('stringValue' in v) return v.stringValue;
-    if ('integerValue' in v) return Number(v.integerValue);
-    if ('doubleValue' in v) return v.doubleValue;
-    if ('booleanValue' in v) return v.booleanValue;
-    if ('timestampValue' in v) return v.timestampValue;
-    if ('arrayValue' in v) return (v.arrayValue.values || []).map(valor);
-    if ('mapValue' in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, valor(x)]));
-    return null;
-  };
   async function cargar() {
-    const docs = []; let token = '';
-    do {
-      const r = await fetch(`${FS}?pageSize=300&key=${KEY}${token ? '&pageToken=' + encodeURIComponent(token) : ''}`, { cache: 'no-store' });
-      if (!r.ok) throw new Error(r.status === 403 ? 'sin permiso de lectura (falta publicar la regla de indPub en Firebase)' : `error ${r.status}`);
-      const j = await r.json();
-      (j.documents || []).forEach((d) => docs.push({ id: d.name.split('/').pop(), ...Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, valor(v)])) }));
-      token = j.nextPageToken || '';
-    } while (token);
-    const info = docs.find((d) => d.id === 'info') || {};
-    EMPRESAS = info.empresas || [];
-    let ultima = '';
-    docs.filter((d) => d.tipo === 'segC').forEach((d) => {
-      if (d.act > ultima) ultima = d.act;
-      if (!EMPRESAS.some((e) => e.k === d.emp)) EMPRESAS.push({ k: d.emp, nombre: d.empNom || d.emp });
-      let filas = []; try { filas = JSON.parse(d.j || '[]'); } catch (e) { filas = []; }
-      filas.forEach((x) => TODAS.push({ ...x, emp: d.emp, mes: d.mes }));
-    });
+    const r = await fetch('datos.json?v=' + Date.now(), { cache: 'no-store' });
+    if (r.status === 404) return { ultima: '', n: 0 };
+    if (!r.ok) throw new Error(`error ${r.status}`);
+    const datos = await r.json();
+    EMPRESAS = datos.empresas || [];
+    TODAS = (datos.filas || []).map((x) => ({ ...x, mes: String(x.e || x.r || '').slice(0, 7) })).filter((x) => x.mes);
     TODAS.forEach((x) => { MEDIBLES.concat(TOTAL).forEach((t) => { const v = dias(t.de(x), t.a(x)); x['d_' + t.k] = v !== null && v >= 0 ? v : null; }); });
     MES_LIST = [...new Set(TODAS.map((x) => x.mes))].sort();
-    return { ultima: info.act > ultima ? info.act : ultima, n: TODAS.length };
+    return { ultima: datos.act || '', n: TODAS.length };
   }
 
   /* ---------- filtros ---------- */
@@ -211,7 +185,7 @@
   });
 
   cargar().then(({ ultima, n }) => {
-    if (!n) { $('estado').textContent = 'Aún no hay datos publicados. En Observados → Seguimiento de compras, pulsa «Publicar indicadores».'; $('estado').classList.add('err'); }
+    if (!n) { $('estado').textContent = 'Aún no hay datos: el robot todavía no se ha ejecutado.'; $('estado').classList.add('err'); }
     else $('estado').textContent = `${num(n, 0)} facturas · datos al ${ultima ? new Date(ultima).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}`;
     armarFiltros(); pintar();
   }).catch((e) => { $('estado').textContent = 'No se pudieron leer los datos: ' + e.message; $('estado').classList.add('err'); armarFiltros(); pintar(); });
