@@ -60,6 +60,7 @@ for (const e of empresas) {
   snap.filas.forEach((x) => {
     const r = { d: x.doc, p: x.prov || '', s: x.est, emp: e.k };
     [['e', x.fEmi], ['r', x.fRec], ['v', x.fRev], ['c', x.fConf], ['l', x.fLf]].forEach(([c, v]) => { if (v) r[c] = String(v).slice(0, 10); });
+    if (x.ped && x.ped.oc) r.oc = String(x.ped.oc).slice(0, 40); // orden de compra que puso Recepción («686, 690» o «S/OC»)
     filas.push(r);
   });
 }

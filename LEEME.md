@@ -44,10 +44,11 @@ Plazos usados para el "% dentro del plazo": llegada 7 días, revisión 2, confor
 conformidad de Compras → ingresada en LolFar), con la mediana de cada tramo, quién lo tiene y cuánto pesa
 en el total; debajo, el recorrido de cada factura u orden en una sola barra, en la misma escala.
 
-La unión orden → factura es **estimada**: el Sistema de Compras no guarda el número de factura, así que a cada
-orden con conformidad se le asigna la primera factura del mismo distribuidor emitida desde ese día y hasta
-`VENTANA` (10) días después. Para que sea exacta, el Sistema de Compras (o Observados) tendría que guardar
-el número de factura de cada orden.
+Unión orden → factura:
+- **Exacta** desde el 19/12/2026: en Observados, Recepción no puede registrar la revisión sin poner la orden de compra
+  (correlativo: «686», o «686, 690» si son varias; «S/OC» si no tiene orden). El robot la guarda en `datos.json` (`oc`).
+- **Estimada** para las facturas anteriores sin ese dato: a cada orden con conformidad se le asigna la primera factura
+  sin OC del mismo distribuidor emitida desde ese día y hasta `VENTANA` (10) días después. Sale marcada «estimada».
 
 ## Puesta en marcha
 
