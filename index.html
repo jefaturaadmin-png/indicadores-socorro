@@ -12,8 +12,27 @@
 <header class="top">
   <div class="marca"><span class="logo" aria-hidden="true">fs</span><div><b>Indicadores · Ciclo de compra</b><span></span></div></div>
   <nav class="saltos" aria-label="Secciones"><a href="#flujo">Flujo completo</a><a href="#bloqueCompras">1. Cotización y OC</a><a href="#bloqueFacturas">2. Facturas</a></nav>
-  <div id="estado" class="estado" role="status">Cargando datos…</div>
+  <div class="actualiza">
+    <div id="estado" class="estado" role="status">Cargando datos…</div>
+    <span id="actMsg" class="actMsg" role="status" hidden></span>
+    <button id="bAct" type="button" title="Lanza el robot ahora, sin esperar a las 6 a. m.">↻ Actualizar ahora</button>
+  </div>
 </header>
+
+<dialog id="dlgLlave" class="dlg">
+  <form method="dialog">
+    <h2>Llave para actualizar</h2>
+    <p class="sub">Para lanzar el robot, GitHub pide una llave (token) con permiso sobre este repositorio. Se pide una sola vez y queda guardada solo en este navegador.</p>
+    <ol class="pasos">
+      <li>Abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → nuevo token fine-grained</a>.</li>
+      <li>Repository access: <b>Only select repositories</b> → <b>indicadores-socorro</b>.</li>
+      <li>Permissions → Repository → <b>Actions: Read and write</b>. Nada más.</li>
+      <li>Genera el token y pégalo aquí.</li>
+    </ol>
+    <label>Token<input id="llaveTxt" type="password" autocomplete="off" placeholder="github_pat_…" required></label>
+    <div class="dlgBtns"><button value="cancel" formnovalidate>Cancelar</button><button value="ok" class="prim">Guardar y actualizar</button></div>
+  </form>
+</dialog>
 
 <main>
   <div class="bloque" id="flujo"><h1>Flujo completo</h1><span></span></div>
@@ -149,5 +168,6 @@
 <script src="app.js"></script>
 <script src="compras.js"></script>
 <script src="flujo.js"></script>
+<script src="actualizar.js"></script>
 </body>
 </html>

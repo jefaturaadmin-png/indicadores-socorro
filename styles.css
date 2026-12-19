@@ -365,3 +365,24 @@ td.lento { font-weight: 600 }
 .leyenda i.encurso { background: repeating-linear-gradient(90deg, #667085 0 3px, transparent 3px 5px); height: 4px; width: 14px; border-radius: 0 }
 .leyenda i.pendiente { background: #E4E7EC; height: 4px; width: 14px; border-radius: 0 }
 @media (max-width: 760px) { .cab8 { display: none } .filas li { grid-template-columns: 1fr auto } .mini8 { grid-column: 1 / -1; grid-row: 2 } }
+
+/* Botón «Actualizar ahora» */
+.actualiza { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+#bAct { border: 1px solid var(--naranja); color: var(--brand); background: #fff; border-radius: 8px; padding: 6px 12px; font: 600 13px var(--f) }
+#bAct:hover:not(:disabled) { background: var(--brand-soft) }
+#bAct:disabled { opacity: .6; cursor: progress }
+.actMsg { font-size: 12px; color: var(--muted); max-width: 340px }
+.actMsg.prog::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--naranja); animation: latido 1s ease-in-out infinite }
+.actMsg.ok { color: var(--good-ink); font-weight: 600 }
+.actMsg.err { color: var(--critical); font-weight: 600 }
+@keyframes latido { 50% { opacity: .25 } }
+.dlg { border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; max-width: 460px; width: calc(100% - 32px); font-family: var(--f); color: var(--fg) }
+.dlg::backdrop { background: rgba(16,24,40,.35) }
+.dlg .pasos { font-size: 13px; padding-left: 18px; margin: 0 0 14px }
+.dlg .pasos li { margin-bottom: 4px }
+.dlg label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600 }
+.dlg input { padding: 8px 10px; border: 1px solid var(--field); border-radius: 8px; font: 14px var(--f) }
+.dlgBtns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px }
+.dlgBtns button { border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; font: 600 13px var(--f) }
+.dlgBtns .prim { background: var(--naranja); border-color: var(--naranja); color: #fff }
+.dlgBtns .prim:hover { background: var(--brand); border-color: var(--brand) }

@@ -68,3 +68,14 @@ Unión orden → factura:
    - Si faltan estos secretos, el robot salta esta parte y Observados se sigue actualizando igual.
 5. Actions → **Actualizar indicadores** → **Run workflow** para la primera carga.
    Después se actualiza solo todos los días a las 6:17 a. m. (hora de Lima).
+
+## Actualizar a mano (botón «↻ Actualizar ahora»)
+
+Arriba a la derecha. Lanza el mismo robot de las 6 a. m. (`actualizar.yml`), muestra el avance y recarga la página
+cuando GitHub Pages publica los datos nuevos (en total suele tardar 4–7 min). Si ya hay una actualización en curso,
+la sigue en vez de lanzar otra.
+
+GitHub solo deja lanzarlo con un **token fine-grained** (Only select repositories → `indicadores-socorro`;
+Permissions → **Actions: Read and write**, nada más). La primera vez que se pulsa el botón la página lo pide y lo guarda
+solo en ese navegador (`localStorage`); nunca se escribe en el código. Si vence o no tiene permiso, se borra y se vuelve a pedir.
+Lógica en `actualizar.js`.
