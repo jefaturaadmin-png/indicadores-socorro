@@ -182,23 +182,16 @@
     const real = mediana(compl);
 
     $('gKpis').innerHTML =
-      `<div class="kpi grande"><span>Ciclo completo</span><b>${durLargo(suma || null)}</b><small>Suma de las medianas de los 7 tramos${real !== null ? ` · medido de punta a punta: <b>${durLargo(real)}</b> (${compl.length} órdenes)` : ''}</small></div>` +
-      `<div class="kpi"><span>Cotización → OC</span><b>${durLargo(cot)}</b><small>Sistema de Compras · ${O.filter((x) => x.st.s2 !== null).length} órdenes</small></div>` +
-      `<div class="kpi"><span>OC → factura emitida</span><b>${durLargo(S[2].med)}</b><small>Estimado · ${S[2].n} órdenes ubicadas</small></div>` +
-      `<div class="kpi"><span>Factura → LolFar</span><b>${durLargo(facTot, 1)}</b><small>Observados · ${F.filter((x) => x.p.l !== null).length} facturas</small></div>`;
+      `<div class="kpi grande"><span>Ciclo completo</span><b>${durLargo(suma || null)}</b><small>Tiempo típico desde que se envía la cotización hasta que la factura entra a LolFar</small></div>`;
 
     // Estaciones a igual distancia
     $('gLinea').innerHTML = `<ol class="metro">${HITOS.map((h, i) => {
       const s = S[i];
       const tramo = s ? `<div class="tramoM${s.est ? ' est' : ''}" style="--c:${QUIEN[s.q].c}" data-tip="${esc(`<b>${s.n}</b><br>${HITOS[i]} → ${HITOS[i + 1]}<br>Mediana ${durLargo(s.med, s.dia)} · ${num(s.n, 0)} ${s.u}<br>Lo tiene: ${QUIEN[s.q].n}${s.est ? '<br><i>Unión orden–factura estimada</i>' : ''}`)}">` +
-        `<span class="dur">${dur(s.med, s.dia)}</span><span class="quien">${QUIEN[s.q].n}</span><span class="raya"></span></div>` : '';
+        `<span class="dur">${dur(s.med, s.dia)}<em class="pct">${num(((s.med || 0) / (suma || 1)) * 100, 0)}%</em></span><span class="quien">${QUIEN[s.q].n}</span><span class="raya"></span></div>` : '';
       return `<li><div class="est"><span class="pto">${i + 1}</span><span class="nomH">${esc(h)}</span></div>${tramo}</li>`;
     }).join('')}</ol>`;
 
-    // ¿Dónde se va el tiempo? barra proporcional
-    const tot = suma || 1;
-    $('gProp').innerHTML = `<div class="prop">${S.map((s) => `<div class="pseg${s.est ? ' est' : ''}" style="flex-grow:${Math.max(s.med || 0, tot * 0.012)};--c:${QUIEN[s.q].c}" data-tip="${esc(`<b>${s.n}</b><br>${durLargo(s.med, s.dia)} · ${num(((s.med || 0) / tot) * 100, 0)}% del ciclo`)}"><span>${(s.med || 0) / tot >= 0.07 ? `${num(((s.med || 0) / tot) * 100, 0)}%` : ''}</span></div>`).join('')}</div>` +
-      `<div class="leyenda">${Object.entries(QUIEN).map(([k, q]) => { const d = S.filter((s) => s.q === k).reduce((a, s) => a + (s.med || 0), 0); return `<span><i style="background:${q.c}"></i>${q.n} <b>${dur(d)}</b> · ${num((d / tot) * 100, 0)}%</span>`; }).join('')}</div>`;
   }
 
   /* ---------- 2. recorrido de cada orden o factura ---------- */
@@ -211,24 +204,35 @@
     const ord = $('gOrd').value;
     L.sort((a, b) => (ord === 'lento' ? b.c.total - a.c.total : (b.c.ini || 0) - (a.c.ini || 0)));
     const vis = L.slice(0, mostrar);
-    const escala = Math.max(1, ...vis.map((r) => r.c.total));
     $('gCuenta').textContent = `${num(L.length, 0)} ${vista === 'ord' ? 'órdenes' : 'facturas'}${L.length > vis.length ? ` · se muestran ${vis.length}` : ''}`;
     $('gMas').hidden = L.length <= vis.length;
     $('gFilas').innerHTML = vis.map(({ x, c }) => {
       const otro = x.tipo === 'ord' ? (x.fac ? `→ ${esc(x.fac.id)} <em>estimada</em>` : '') : (x.ord ? `← ${esc(x.ord.id)} <em>estimada</em>` : '');
-      const barras = c.segs.map((s) => {
-        const w = (s.d / escala) * 100;
-        const tip = `<b>${esc(s.txt || TRK[s.k].n)}</b><br>${QUIEN[s.q].n} · ${durLargo(s.d, TRK[s.k].dia && !s.abierto)}<br>${s.b - s.a < 86400000 && s.k <= 's3' ? fhTxt(s.a) + ' → ' + fhTxt(s.b) : fTxt(s.a) + ' → ' + (s.abierto ? 'hoy' : fTxt(s.b))}${s.est ? '<br><i>Unión estimada</i>' : ''}${s.abierto ? '<br><i>En curso</i>' : ''}`;
-        return `<span class="seg${s.abierto ? ' abierto' : ''}${s.est ? ' est' : ''}" style="width:${w}%;--c:${QUIEN[s.q].c}" data-tip="${esc(tip)}"></span>`;
+      // 7 tramos fijos: hecho, en curso, sin fecha, pendiente o no aplica
+      const T = TR.map((tr) => ({ tr, d: null, est: '', a: null, b: null, n: 0 }));
+      c.segs.forEach((sg) => { const i = TR.findIndex((tr) => tr.k === sg.k); const o = T[i]; o.d = (o.d || 0) + sg.d; o.n++; o.a = o.a ?? sg.a; o.b = sg.b; if (sg.abierto) o.est = 'curso'; else if (!o.est) o.est = 'ok'; if (sg.est) o.estim = 1; });
+      const ult = T.reduce((m, o, i) => (o.est ? i : m), -1);
+      const sinOrden = x.tipo === 'fac' && !x.ord;
+      T.forEach((o, i) => { if (!o.est) o.est = i < ult ? (sinOrden && i < 3 ? 'na' : 'sd') : sinOrden && i < 3 ? 'na' : 'pend'; });
+      const tramos = T.map((o, i) => {
+        const q = QUIEN[o.tr.q], vis2 = o.est === 'ok' || o.est === 'curso';
+        const tip = `<b>${HITOS[i]} → ${HITOS[i + 1]}</b><br>${q.n}${vis2 ? ` · ${durLargo(o.d, o.tr.dia && o.est !== 'curso')}` : ''}<br>` +
+          (o.est === 'curso' ? `En curso desde ${fTxt(o.a)}` : o.est === 'ok' ? `${fTxt(o.a)} → ${fTxt(o.b)}${o.estim ? '<br><i>Unión orden–factura estimada</i>' : ''}` : o.est === 'sd' ? 'Paso hecho, sin fecha registrada' : o.est === 'na' ? 'Factura sin orden ubicada en el Sistema de Compras' : 'Aún no llega a este paso');
+        return `<div class="t8 ${o.est}${i <= ult && o.est !== 'na' ? ' a' : ''}${o.est === 'ok' || o.est === 'sd' ? ' b' : ''}" style="--c:${q.c}" data-tip="${esc(tip)}"><span class="lab">${vis2 ? dur(o.d, o.tr.dia && o.est !== 'curso') : ''}</span><span class="ln"></span></div>`;
       }).join('');
       const cls = c.enCurso ? 'curso' : x.tipo === 'fac' && x.s === 'X' ? 'cerr' : c.segs.length ? 'ok' : '';
-      return `<li><div class="qui"><b>${esc(x.id)}</b><span>${esc(NOMBRE.get(x.key) || x.prov)}${x.lab ? ' · ' + esc(x.lab) : ''}</span>${otro ? `<span class="otro">${otro}</span>` : ''}</div>` +
-        `<div class="pista2"><div class="barra2">${barras || '<span class="vac">Sin fechas</span>'}</div><span class="desde">${fTxt(c.ini)}</span></div>` +
+      return `<li><div class="qui"><b>${esc(x.id)}</b><span>${esc(NOMBRE.get(x.key) || x.prov)}${x.lab ? ' · ' + esc(x.lab) : ''}</span>${otro ? `<span class="otro">${otro}</span>` : `<span>${fTxt(c.ini)}</span>`}</div>` +
+        `<div class="mini8">${tramos}</div>` +
         `<div class="tot"><b>${dur(c.total, !c.o && !c.enCurso)}</b><span class="eta2 ${cls}">${esc(c.estado)}</span></div></li>`;
     }).join('') || '<li class="nada">Nada con estos filtros.</li>';
   }
 
-  function pintar() { pintarLinea(); pintarLista(); }
+  const CORTO = ['Envío', '1.ª resp.', 'OC', 'Factura', 'Llegada', 'Revisada', 'Conform.', 'LolFar'];
+  function pintar() {
+    const n = document.querySelector('.nombres8');
+    if (n && !n.innerHTML) n.innerHTML = CORTO.map((h, i) => `<span style="left:${(i / 7) * 100}%">${h}</span>`).join('');
+    pintarLinea(); pintarLista();
+  }
 
   cargar().then(() => {
     if (!FAC.length && !ORD.length) { $('gKpis').innerHTML = '<p class="sub">Aún no hay datos.</p>'; return; }

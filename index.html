@@ -16,7 +16,7 @@
 </header>
 
 <main>
-  <div class="bloque" id="flujo"><h1><span class="num">00</span>Flujo completo</h1><span></span></div>
+  <div class="bloque" id="flujo"><h1>Flujo completo</h1><span></span></div>
   <section class="filtros libre" aria-label="Filtros del flujo completo">
     <label>Desde<select id="gDesde"></select></label>
     <label>Hasta<select id="gHasta"></select></label>
@@ -29,22 +29,19 @@
     <p class="sub"> </p>
     <div id="gKpis" class="kpiFila"></div>
     <div id="gLinea"></div>
-    <h3 class="h3">¿Dónde se va el tiempo?</h3>
-    <div id="gProp"></div>
-    <p class="nota2">La factura se une a su orden de forma <b>estimada</b> (mismo distribuidor, primera factura emitida hasta 10 días después de la conformidad), porque el Sistema de Compras todavía no guarda el número de factura. Los tramos estimados van con borde punteado.</p>
   </section>
 
   <section aria-labelledby="tUno">
     <div class="titBtn"><h2 id="tUno">Recorrido de cada una</h2>
       <div id="gVista" class="seg2" role="group" aria-label="Ver por"><button type="button" data-v="fac" aria-pressed="true">Por factura</button><button type="button" data-v="ord" aria-pressed="false">Por orden de compra</button></div></div>
-    <p class="sub">Una línea por factura u orden, de su primer paso al último, en la misma escala. El tramo rayado sigue abierto hoy.</p>
     <div class="filtros2">
       <label>Mostrar<select id="gEst"><option value="">Todas</option><option value="curso">En curso</option><option value="cerr">Terminadas</option><option value="vinc">Con orden y factura unidas</option><option value="comp">Completas (cotización → LolFar)</option></select></label>
       <label>Ordenar<select id="gOrd"><option value="rec">Más recientes</option><option value="lento">Más lentas</option></select></label>
       <label class="ancho">Buscar<input id="gTxt" type="search" placeholder="Número de orden o factura"></label>
       <span id="gCuenta" class="cuenta"></span>
     </div>
-    <div class="leyenda chica"><span><i style="background:var(--q-prov)"></i>Proveedor</span><span><i style="background:var(--q-comp)"></i>Compras</span><span><i style="background:var(--q-rec)"></i>Recepción</span><span><i style="background:var(--q-alm)"></i>Ingreso LolFar</span><span><i class="rayado"></i>En curso</span><span><i class="punteado"></i>Estimado</span></div>
+    <div class="leyenda chica"><span><i style="background:var(--q-prov)"></i>Proveedor</span><span><i style="background:var(--q-comp)"></i>Compras</span><span><i style="background:var(--q-rec)"></i>Recepción</span><span><i style="background:var(--q-alm)"></i>Ingreso LolFar</span><span><i class="encurso"></i>En curso hoy</span><span><i class="pendiente"></i>Pendiente</span></div>
+    <div class="cab8" aria-hidden="true"><span></span><div class="nombres8"></div><span>Total</span></div>
     <ol id="gFilas" class="filas"></ol>
     <button id="gMas" type="button" class="mas" hidden>Mostrar 40 más</button>
   </section>
