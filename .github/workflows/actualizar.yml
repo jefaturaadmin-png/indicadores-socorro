@@ -42,9 +42,22 @@ jobs:
           OBS_CLAVE: ${{ secrets.OBS_CLAVE }}
         run: node robot/actualizar.mjs
 
-      - name: Guardar datos.json
+      # Solo GET con un usuario de consulta; si falla, igual se guardan los datos de Observados
+      - name: Leer Sistema de Compras
+        if: always()
+        continue-on-error: true
+        env:
+          COMPRAS_URL: ${{ secrets.COMPRAS_URL }}
+          COMPRAS_API_KEY: ${{ secrets.COMPRAS_API_KEY }}
+          COMPRAS_USUARIO: ${{ secrets.COMPRAS_USUARIO }}
+          COMPRAS_CLAVE: ${{ secrets.COMPRAS_CLAVE }}
+        run: node robot/compras.mjs
+
+      - name: Guardar datos
+        if: always()
         run: |
           git config user.name "robot-indicadores"
           git config user.email "robot-indicadores@users.noreply.github.com"
           git add datos.json
+          if [ -f compras.json ]; then git add compras.json; fi
           git diff --cached --quiet || (git commit -m "Datos actualizados $(date -u +%F)" && git push)

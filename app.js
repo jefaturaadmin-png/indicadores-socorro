@@ -5,10 +5,8 @@
    v revisada, c conformidad de Compras, l ingresada a LolFar, o productos observados */
 (() => {
   'use strict';
-  // Tramos del ciclo. Los de Compras quedan a la espera de conectar el Sistema de Compras.
+  // Tramos de las facturas. Los de cotización y orden están en compras.js (Sistema de Compras).
   const TRAMOS = [
-    { k: 'oc', eti: 'Compras', nom: 'Orden de compra → primera respuesta', pend: true },
-    { k: 'resp', eti: 'Compras', nom: 'Respuestas → conformidad de la orden', pend: true },
     { k: 'tr', eti: 'Observados', nom: 'Emisión de la factura → llegada', lim: 7, de: (x) => x.e, a: (x) => x.r },
     { k: 'rev', eti: 'Observados', nom: 'Llegada → revisado', lim: 2, de: (x) => x.r, a: (x) => x.v },
     { k: 'conf', eti: 'Observados', nom: 'Revisado → conformidad de Compras', lim: 3, de: (x) => x.v || x.r, a: (x) => x.c },

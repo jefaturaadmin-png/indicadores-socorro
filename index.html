@@ -8,11 +8,58 @@
 </head>
 <body>
 <header class="top">
-  <div class="marca"><b>Indicadores</b><span>Ciclo de compra: de la orden a la factura ingresada</span></div>
+  <div class="marca"><b>Indicadores</b><span>Ciclo de compra: de la cotización a la factura ingresada</span></div>
   <div id="estado" class="estado" role="status">Cargando datos…</div>
 </header>
 
 <main>
+  <div id="bloqueCompras">
+  <div class="bloque"><h1>1. Cotización y orden de compra</h1><span>Sistema de Compras · <span id="cEstado" role="status">Cargando…</span></span></div>
+  <section class="filtros libre" aria-label="Filtros de órdenes">
+    <label>Desde<select id="cDesde"></select></label>
+    <label>Hasta<select id="cHasta"></select></label>
+    <label class="ancho">Distribuidor<select id="cDist"></select></label>
+    <label class="ancho">Laboratorio<select id="cLab"></select></label>
+    <label>Situación<select id="cSit"></select></label>
+    <label class="ancho">Orden<input id="cTxt" type="search" placeholder="Buscar número de orden"></label>
+    <label class="chk"><input id="cObs" type="checkbox"> Solo con observaciones</label>
+    <button id="cLimpiar" type="button">Limpiar filtros</button>
+  </section>
+  <p class="nota">El mes es el del primer envío de la cotización. Los tiempos cuentan horas reales, no días hábiles. Cada observación del admin abre una ronda nueva: el proveedor vuelve a responder.</p>
+
+  <section aria-labelledby="tCTram">
+    <h2 id="tCTram">Tiempos por tramo</h2>
+    <p class="sub">Mediana de cada tramo. Los tramos 2 y 3 cuentan cada ronda de observación por separado; el total va del primer envío a la conformidad (aprobación de la OC).</p>
+    <div id="cTramos" class="ciclo"></div>
+  </section>
+
+  <div class="dos">
+    <section aria-labelledby="tCSit">
+      <h2 id="tCSit">¿Dónde están hoy las órdenes?</h2>
+      <p class="sub">Situación actual de las órdenes del periodo filtrado.</p>
+      <div id="cEstados"></div>
+    </section>
+    <section aria-labelledby="tCRon">
+      <h2 id="tCRon">Rondas hasta la conformidad</h2>
+      <p class="sub">Cuántas observaciones necesitó cada orden antes de aprobarse.</p>
+      <div id="cRondas"></div>
+    </section>
+  </div>
+
+  <section aria-labelledby="tCDist">
+    <h2 id="tCDist">Por distribuidor</h2>
+    <p class="sub">Mediana por tramo. Haz clic en un título para ordenar; clic en un distribuidor para filtrarlo.</p>
+    <div class="tabla"><table id="cTablaDist"></table></div>
+  </section>
+
+  <section aria-labelledby="tCDet">
+    <div class="titBtn"><h2 id="tCDet">Detalle de órdenes</h2><button id="cCsv" type="button">Descargar CSV</button></div>
+    <p class="sub" id="cDetSub"></p>
+    <div class="tabla"><table id="cTablaDet"></table></div>
+  </section>
+  </div>
+
+  <div class="bloque"><h1>2. Facturas: llegada, revisión e ingreso</h1><span>Observados</span></div>
   <section class="filtros" aria-label="Filtros">
     <label>Empresa<select id="fEmp"></select></label>
     <label>Desde<select id="fDesde"></select></label>
@@ -26,7 +73,7 @@
   <p class="nota">El mes es el de emisión de la factura (o el de llegada, si no tiene XML). Los días son días calendario.</p>
 
   <section aria-labelledby="tCiclo">
-    <h2 id="tCiclo">Tiempos por tramo del ciclo</h2>
+    <h2 id="tCiclo">Tiempos por tramo</h2>
     <p class="sub">Mediana de días de cada tramo, con el promedio, cuántas facturas tienen el dato y qué parte se hizo dentro del plazo.</p>
     <div id="ciclo" class="ciclo"></div>
   </section>
@@ -65,5 +112,6 @@
 
 <div id="tip" class="tip" role="tooltip" hidden></div>
 <script src="app.js"></script>
+<script src="compras.js"></script>
 </body>
 </html>

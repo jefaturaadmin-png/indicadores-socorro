@@ -7,8 +7,11 @@ Solo lee datos; no escribe nada.
 
 | Tramo | Fuente | Estado |
 |---|---|---|
-| Orden de compra → primera respuesta | Sistema de Compras | Pendiente (falta acceso al código) |
-| Respuestas → conformidad de la orden | Sistema de Compras | Pendiente |
+| Envío de cotización → 1.ª respuesta del proveedor | Sistema de Compras | ✅ |
+| Respuesta → observación del admin (cada ronda) | Sistema de Compras | ✅ |
+| Observación → nueva respuesta del proveedor (cada ronda) | Sistema de Compras | ✅ |
+| Última respuesta → conformidad (aprobación de la OC) | Sistema de Compras | ✅ |
+| **Global:** envío de cotización → conformidad | Sistema de Compras | ✅ |
 | Emisión de la factura → llegada | Observados | ✅ |
 | Llegada → revisado | Observados | ✅ |
 | Revisado → conformidad de Compras | Observados | ✅ |
@@ -18,6 +21,14 @@ Solo lee datos; no escribe nada.
 observados.fssocorro.com con un usuario solo de consulta, abre **Seguimiento de compras** y guarda lo que la
 propia página calcula en `datos.json` (fechas por etapa, proveedor, etapa y cantidad de productos observados;
 **sin montos**). La página lee solo ese archivo: abrirla no gasta lecturas de Firebase.
+
+**Sistema de Compras no se modifica desde aquí.** Otro robot (`robot/compras.mjs`) inicia sesión en Firebase con un
+usuario de consulta y hace un solo GET a `/api/shared-state/sistema_compras_ordenes_v1` (une los trozos si la clave
+viene partida). Guarda en `compras.json` solo número de orden, distribuidor, laboratorio, estado y fechas
+(**sin precios, montos ni correos**). Desde el 19/12/2026 el Sistema de Compras guarda en cada orden un `historial`
+(envío, respuesta, observación, conformidad, rechazo), así que cada ronda queda medida aunque haya 3 o más.
+Las órdenes anteriores solo tienen la última ronda y salen marcadas «aprox.». La lógica de la página está en
+`compras.js`; los plazos de cada tramo (para el «% dentro del plazo») se ponen en `TRAMOS` (`lim`, hoy sin plazo).
 
 Lecturas: el navegador del robot (carpeta `.perfil`) se guarda entre ejecuciones con la caché de GitHub Actions,
 así que Observados solo descarga lo que cambió desde la vez anterior (la primera vez lee todo, como una PC nueva).
@@ -33,5 +44,14 @@ Plazos usados para el "% dentro del plazo": llegada 7 días, revisión 2, confor
 2. GitHub → este repositorio → Settings → Secrets and variables → Actions → **New repository secret**:
    `OBS_USUARIO` (el usuario, sin @) y `OBS_CLAVE` (su contraseña).
 3. Settings → Pages → rama `main`, carpeta `/ (root)`.
-4. Actions → **Actualizar indicadores** → **Run workflow** para la primera carga.
+4. Para el Sistema de Compras:
+   - Firebase Console del Sistema de Compras → Authentication → **Add user**: un correo y contraseña solo para el robot.
+     No hace falta darle permisos en la pantalla de accesos: el robot solo lee por la API.
+     Ojo: hoy la API del Sistema de Compras acepta guardar a cualquier usuario con sesión, así que esa contraseña
+     se cuida igual que la de un usuario normal.
+   - Secretos nuevos: `COMPRAS_URL` (la dirección del Sistema de Compras, p. ej. `https://….vercel.app`),
+     `COMPRAS_API_KEY` (Firebase → Configuración del proyecto → «Clave de API web», la misma que
+     `NEXT_PUBLIC_FIREBASE_API_KEY`), `COMPRAS_USUARIO` (correo del robot) y `COMPRAS_CLAVE` (su contraseña).
+   - Si faltan estos secretos, el robot salta esta parte y Observados se sigue actualizando igual.
+5. Actions → **Actualizar indicadores** → **Run workflow** para la primera carga.
    Después se actualiza solo todos los días a las 6:17 a. m. (hora de Lima).
