@@ -219,3 +219,112 @@ td.recorrido { white-space: nowrap }
 .separa::before, .separa::after { content: ""; flex: 1; height: 1px; background: var(--field) }
 .marca .logo { color: #fff; font-size: 18px }
 @media (max-width: 760px) { .top { position: static } .filtros { position: static } }
+
+/* ================= Capa sobria / profesional ================= */
+:root {
+  --bg: #F4F5F7; --card: #FFFFFF; --soft: #F7F8FA; --line: #E4E7EC; --field: #D0D5DD;
+  --fg: #101828; --muted: #667085; --brand: #C2600F; --brand-soft: #FEF3E8;
+  --naranja: #E8781A;
+  --q-prov: #3E7CB1; --q-comp: #D9822B; --q-rec: #3A9278; --q-alm: #6F5AB8;
+  --serie: #3E7CB1; --good: #12865A; --good-ink: #0E6B47; --critical: #C8372D;
+}
+body { font-size: 14px; -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 1, "cv11" 1 }
+h2 { font-size: 15px; font-weight: 600; letter-spacing: -.005em }
+.sub, .nota { font-size: 12.5px }
+section { border-radius: 10px; border-color: var(--line); box-shadow: 0 1px 2px rgba(16,24,40,.04); padding: 18px 20px }
+
+/* encabezado */
+.top { padding: 0 28px; min-height: 60px; border-bottom: 1px solid var(--line); box-shadow: 0 1px 2px rgba(16,24,40,.04) }
+.top::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--naranja) }
+.marca .logo { width: 32px; height: 32px; border-radius: 7px; font-size: 14px; font-weight: 700; box-shadow: none }
+.marca b { font-size: 15px; font-weight: 600 }
+.marca span { font-size: 12px }
+.saltos { align-self: stretch; gap: 0 }
+.saltos a { border-radius: 0; padding: 0 14px; display: flex; align-items: center; font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent }
+.saltos a:hover { background: none; color: var(--fg); border-bottom-color: var(--naranja) }
+.estado { font-size: 12px; display: flex; align-items: center; gap: 6px }
+.estado:not(.err)::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--good) }
+
+/* títulos de bloque */
+.bloque { margin: 30px 2px 12px }
+.bloque h1 { font-size: 18px; font-weight: 600; gap: 12px }
+.bloque h1 .num { width: auto; height: auto; background: none; color: var(--brand); font-size: 13px; font-weight: 600; letter-spacing: .04em; padding-right: 12px; border-right: 1px solid var(--field); border-radius: 0 }
+.bloque > span { font-size: 12.5px }
+.separa { margin-top: 40px; font-weight: 600; font-size: 11px }
+
+/* filtros */
+select, input[type=search], button { border-radius: 6px; font-size: 13px; min-height: 34px; border-color: var(--field) }
+button { background: #fff; font-weight: 500; box-shadow: 0 1px 2px rgba(16,24,40,.05) }
+button:hover { background: var(--soft) }
+.filtros label, .filtros2 label { font-weight: 500; font-size: 11.5px }
+.filtros { padding: 12px 16px }
+
+/* KPIs del flujo: una franja con divisiones */
+.kpiFila { gap: 0; border: 1px solid var(--line); border-radius: 8px; margin: 6px 0 28px; overflow: hidden }
+.kpi { border: 0; border-left: 1px solid var(--line); border-radius: 0; padding: 14px 18px }
+.kpi:first-child { border-left: 0 }
+.kpi span { font-size: 11px; font-weight: 600; letter-spacing: .06em }
+.kpi b { font-size: 22px; font-weight: 600; letter-spacing: -.01em; margin-top: 2px }
+.kpi small { font-size: 11.5px }
+.kpi.grande { background: none; border-color: var(--line); box-shadow: inset 3px 0 0 var(--naranja) }
+.kpi.grande b { font-size: 26px; color: var(--fg) }
+@media (max-width: 900px) { .kpi { border-left: 0; border-top: 1px solid var(--line) } .kpi:first-child { border-top: 0 } }
+
+/* línea de 8 hitos: más fina */
+.metro { height: 104px }
+.metro .pto { width: 22px; height: 22px; left: -11px; top: 32px; border: 2px solid #98A2B3; font-size: 11px; font-weight: 600; color: var(--muted); background: #fff }
+.metro li:first-child .pto, .metro li:last-child .pto { background: var(--fg); border-color: var(--fg); color: #fff }
+.metro li:first-child { margin-left: 11px }
+.metro .nomH { top: 62px; font-size: 11.5px; font-weight: 500; color: #344054 }
+.metro li:first-child .nomH { left: -11px } .metro li:last-child .nomH { right: -11px }
+.tramoM .dur { font-size: 14px; font-weight: 600 }
+.tramoM .quien { font-size: 10px; font-weight: 600; letter-spacing: .06em; filter: none; color: var(--muted); display: inline-flex; align-items: center; gap: 5px }
+.tramoM .quien::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--c) }
+.tramoM .raya { height: 4px; margin-top: 7px; border-radius: 2px }
+.tramoM:hover .raya { height: 6px; margin-top: 6px }
+.tramoM.est .raya { background: repeating-linear-gradient(90deg, var(--c) 0 6px, transparent 6px 10px) }
+@media (max-width: 800px) {
+  .metro { height: auto }
+  .metro .pto { top: 0 }
+  .tramoM .raya { width: 4px; left: -2px; margin: 0 }
+  .tramoM:hover .raya { height: auto; margin: 0 }
+}
+.h3 { font-size: 13px; font-weight: 600; color: #344054; margin-top: 18px }
+
+/* barra proporcional */
+.prop { height: 22px; border-radius: 4px; gap: 1px }
+.pseg { font-size: 11px; font-weight: 600 }
+.leyenda { font-size: 12px }
+.leyenda i { width: 9px; height: 9px; border-radius: 2px }
+.nota2 { background: none; border-left: 2px solid var(--field); border-radius: 0; padding: 2px 12px; font-size: 12px }
+
+/* recorrido de cada una */
+.seg2 { border-radius: 7px; padding: 2px; border-color: var(--line) }
+.seg2 button { box-shadow: none; border-radius: 5px; font-size: 12.5px; min-height: 28px }
+.seg2 button[aria-pressed="true"] { color: var(--fg); box-shadow: 0 1px 2px rgba(16,24,40,.12) }
+.filas { border-top-color: var(--line) }
+.filas li { padding: 10px 4px; grid-template-columns: 240px 1fr 160px }
+.filas li:hover { background: var(--soft) }
+.qui b { font-weight: 600; font-size: 12.5px }
+.qui span { font-size: 11.5px }
+.barra2 { height: 10px; border-radius: 3px; background: #EEF0F3 }
+.desde { font-size: 10.5px }
+.tot b { font-size: 13.5px; font-weight: 600 }
+.eta2 { font-size: 11px; background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 4px; padding: 0 6px }
+.eta2.curso { background: none; color: #B54708; border-color: #FEDF89 }
+.eta2.ok { background: none; color: var(--good-ink); border-color: #ABEFC6 }
+
+/* tarjetas y tablas de las secciones de detalle */
+.tramo { border-radius: 8px; padding: 14px }
+.tramo .eti { font-size: 10.5px; font-weight: 600; letter-spacing: .06em }
+.tramo .nom { font-weight: 600; font-size: 12.5px; color: #344054 }
+.tramo .hero { font-size: 24px; font-weight: 600; letter-spacing: -.01em }
+.tramo.total { background: #fff; border-color: var(--line); box-shadow: inset 3px 0 0 var(--naranja) }
+.kpis b { font-size: 22px; font-weight: 600 }
+.hbars .pista { height: 10px; border-radius: 3px }
+.hbars .v { font-weight: 500 }
+.tabla { border-radius: 8px }
+th { font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; background: #F9FAFB }
+td { font-size: 12.5px }
+td.lento { font-weight: 600 }
+.eta, .hito { border-radius: 4px }

@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Indicadores · Ciclo de compra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,7 +16,7 @@
 </header>
 
 <main>
-  <div class="bloque" id="flujo"><h1><span class="num">→</span>Flujo completo</h1><span>Sistema de Compras + Observados, en una sola línea</span></div>
+  <div class="bloque" id="flujo"><h1><span class="num">00</span>Flujo completo</h1><span>Sistema de Compras + Observados, en una sola línea</span></div>
   <section class="filtros libre" aria-label="Filtros del flujo completo">
     <label>Desde<select id="gDesde"></select></label>
     <label>Hasta<select id="gHasta"></select></label>
@@ -50,7 +52,7 @@
   <div class="separa"><span>Detalle por etapa</span></div>
 
   <div id="bloqueCompras">
-  <div class="bloque"><h1><span class="num">1</span>Cotización y orden de compra</h1><span>Sistema de Compras · <span id="cEstado" role="status">Cargando…</span></span></div>
+  <div class="bloque"><h1><span class="num">01</span>Cotización y orden de compra</h1><span>Sistema de Compras · <span id="cEstado" role="status">Cargando…</span></span></div>
   <section class="filtros libre" aria-label="Filtros de órdenes">
     <label>Desde<select id="cDesde"></select></label>
     <label>Hasta<select id="cHasta"></select></label>
@@ -95,7 +97,7 @@
   </section>
   </div>
 
-  <div class="bloque" id="bloqueFacturas"><h1><span class="num">2</span>Facturas: llegada, revisión e ingreso</h1><span>Observados</span></div>
+  <div class="bloque" id="bloqueFacturas"><h1><span class="num">02</span>Facturas: llegada, revisión e ingreso</h1><span>Observados</span></div>
   <section class="filtros" aria-label="Filtros">
     <label>Empresa<select id="fEmp"></select></label>
     <label>Desde<select id="fDesde"></select></label>
