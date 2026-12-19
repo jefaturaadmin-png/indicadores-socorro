@@ -1,6 +1,8 @@
 :root {
   --bg: #F1F4F9; --card: #FFFFFF; --soft: #F6F8FB; --line: #E3E8F0; --field: #CDD5E1;
-  --fg: #172033; --muted: #64708A; --brand: #14306B; --brand-soft: #E6ECF8;
+  --fg: #1C2230; --muted: #5F6B80; --brand: #B85309; --brand-soft: #FFF1E3;
+  --naranja: #F28C1E; --celeste: #2BA6DE;
+  --q-prov: #2B8FD6; --q-comp: #F28C1E; --q-rec: #23A47A; --q-alm: #7B5CD6;
   --grid: #e7e7e7; --axis: #c2c2c2;
   --serie: #257de0;           /* una sola serie: azul */
   --serie-suave: #84b9f3;
@@ -13,10 +15,16 @@
 body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--f); font-size: 14.5px; line-height: 1.5 }
 :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px }
 
-.top { background: var(--card); border-bottom: 1px solid var(--line); padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10 }
-.marca { display: flex; flex-direction: column }
-.marca b { font-weight: 800; font-size: 18px; color: var(--brand); letter-spacing: -.01em }
+.top { background: var(--card); border-bottom: 3px solid var(--naranja); padding: 10px 24px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10 }
+.marca { display: flex; gap: 12px; align-items: center }
+.marca > div { display: flex; flex-direction: column }
+.marca b { font-weight: 800; font-size: 18px; color: var(--fg); letter-spacing: -.01em }
 .marca span { font-size: 13px; color: var(--muted) }
+.logo { width: 40px; height: 40px; border-radius: 10px; background: var(--naranja); color: #fff; font-weight: 800; font-size: 18px; display: grid; place-items: center; letter-spacing: -.04em; box-shadow: inset 0 -4px 0 rgba(0,0,0,.08) }
+
+.saltos { display: flex; gap: 4px; flex-wrap: wrap }
+.saltos a { font-size: 13px; font-weight: 600; color: var(--fg); text-decoration: none; padding: 6px 12px; border-radius: 999px }
+.saltos a:hover { background: var(--brand-soft); color: var(--brand) }
 .estado { font-size: 13px; color: var(--muted) }
 .estado.err { color: var(--critical); font-weight: 600 }
 
@@ -96,7 +104,9 @@ td a, td button.link { color: var(--brand); background: none; border: 0; padding
 /* bloques: 1. Sistema de Compras, 2. Observados */
 .bloque { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 22px 2px 10px }
 .bloque:first-child { margin-top: 4px }
-.bloque h1 { font-size: 19px; margin: 0; color: var(--brand); letter-spacing: -.01em }
+.bloque h1 { font-size: 20px; margin: 0; color: var(--fg); letter-spacing: -.01em; display: flex; align-items: center; gap: 10px }
+.bloque h1 .num { width: 28px; height: 28px; border-radius: 8px; background: var(--naranja); color: #fff; font-size: 15px; display: grid; place-items: center }
+.bloque { scroll-margin-top: 90px }
 .bloque > span { font-size: 13px; color: var(--muted) }
 #cEstado.err { color: var(--critical); font-weight: 600 }
 .filtros.libre { position: static }
@@ -114,3 +124,98 @@ td.recorrido { white-space: nowrap }
 .paso.prov { color: var(--serie) }
 .paso.comp { color: #c25e00 }
 .aprox { font-size: 11px; color: var(--muted); border-bottom: 1px dotted var(--muted); cursor: help }
+
+/* ===== Flujo completo ===== */
+.heroFlujo { padding: 20px 22px 18px }
+.h3 { font-size: 14px; margin: 22px 0 8px }
+.nota2 { font-size: 12.5px; color: var(--muted); margin: 14px 0 0; padding: 8px 12px; background: var(--soft); border-radius: 8px }
+.sub.err { color: var(--critical) }
+
+.kpiFila { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 10px; margin: 4px 0 22px }
+.kpi { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px }
+.kpi span { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em }
+.kpi b { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2 }
+.kpi small { font-size: 12px; color: var(--muted) }
+.kpi.grande { background: linear-gradient(135deg, #FFF4E8, #FFE7CF); border-color: #F7C99A }
+.kpi.grande b { font-size: 32px; color: var(--brand) }
+@media (max-width: 900px) { .kpiFila { grid-template-columns: 1fr 1fr } .kpi.grande { grid-column: 1 / -1 } }
+
+/* línea de metro: 8 estaciones a igual distancia */
+.metro { list-style: none; margin: 0 0 10px; padding: 0 0 4px; height: 112px; display: grid; grid-template-columns: repeat(7, 1fr) 70px }
+.metro li { position: relative; display: flex; min-width: 0 }
+.metro .est { width: 0; position: relative; z-index: 2 }
+.metro .pto { position: absolute; left: -15px; top: 31px; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 3px solid var(--fg); font-size: 12.5px; font-weight: 800; display: grid; place-items: center }
+.metro li:first-child .pto, .metro li:last-child .pto { background: var(--fg); color: #fff }
+.metro .nomH { position: absolute; left: -55px; width: 110px; top: 66px; text-align: center; font-size: 12px; font-weight: 600; line-height: 1.25 }
+.metro li:first-child .nomH { left: -15px; text-align: left; width: 90px }
+.metro li:last-child .nomH { left: auto; right: -15px; text-align: right; width: 90px }
+.metro li:first-child { margin-left: 15px }
+.tramoM { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 0 18px; height: 112px; cursor: default; padding-top: 0 }
+.tramoM .dur { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; height: 22px; line-height: 22px; color: var(--fg); white-space: nowrap }
+.tramoM .raya { align-self: stretch; height: 10px; margin: 5px -18px 0; background: var(--c); border-radius: 0 }
+.tramoM.est .raya { background: repeating-linear-gradient(90deg, var(--c) 0 10px, transparent 10px 16px) }
+.tramoM .quien { font-size: 10.5px; height: 14px; line-height: 14px; font-weight: 700; color: var(--c); text-transform: uppercase; letter-spacing: .04em; filter: brightness(.8) }
+.tramoM:hover .raya { height: 14px; margin-top: 3px }
+@media (max-width: 800px) {
+  .metro { grid-template-columns: 1fr; padding-left: 20px; height: auto }
+  .metro li { flex-direction: column; min-height: 0 }
+  .metro li:first-child { margin-left: 0 }
+  .metro .est { width: auto; height: 34px }
+  .metro .pto { left: -15px; top: 0 }
+  .metro .nomH, .metro li:first-child .nomH, .metro li:last-child .nomH { left: 26px; right: auto; top: 5px; width: auto; text-align: left; font-size: 13px }
+  .tramoM { flex-direction: row; height: 52px; padding-top: 0 !important; padding: 0 0 0 26px; gap: 10px; position: relative; align-items: center }
+  .tramoM .raya { position: absolute; left: -5px; top: -4px; bottom: -4px; width: 10px; height: auto; margin: 0 }
+  .tramoM.est .raya { background: repeating-linear-gradient(180deg, var(--c) 0 8px, transparent 8px 13px) }
+  .tramoM .quien { margin: 0 }
+  .tramoM .dur { min-width: 70px } .tramoM:hover .raya { height: auto; margin: 0 }
+}
+
+/* barra proporcional */
+.prop { display: flex; height: 34px; border-radius: 8px; overflow: hidden; gap: 2px }
+.pseg { background: var(--c); flex-basis: 0; display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 700; min-width: 4px }
+.pseg.est { background: repeating-linear-gradient(135deg, var(--c) 0 6px, color-mix(in srgb, var(--c) 60%, #fff) 6px 10px) }
+.leyenda { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; margin-top: 8px; color: var(--muted) }
+.leyenda span { display: inline-flex; align-items: center; gap: 6px }
+.leyenda b { color: var(--fg) }
+.leyenda i { width: 12px; height: 12px; border-radius: 3px; display: inline-block }
+.leyenda i.rayado { background: repeating-linear-gradient(135deg, #9aa6b8 0 3px, #fff 3px 6px); border: 1px solid #9aa6b8 }
+.leyenda i.punteado { border: 2px dashed #6b778c; background: #fff }
+.leyenda.chica { margin: 0 0 10px }
+
+/* recorrido por orden / factura */
+.seg2 { display: inline-flex; border: 1px solid var(--field); border-radius: 10px; padding: 3px; gap: 3px; background: var(--soft) }
+.seg2 button { border: 0; background: none; min-height: 30px; padding: 4px 12px; border-radius: 7px; color: var(--muted) }
+.seg2 button[aria-pressed="true"] { background: #fff; color: var(--brand); box-shadow: 0 1px 3px rgba(0,0,0,.12) }
+.filtros2 { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; margin-bottom: 10px }
+.filtros2 label { display: flex; flex-direction: column; font-size: 12px; font-weight: 600; color: var(--muted); gap: 3px }
+.filtros2 label.ancho { flex: 1; min-width: 200px }
+.cuenta { font-size: 13px; color: var(--muted); padding-bottom: 8px }
+.filas { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line) }
+.filas li { display: grid; grid-template-columns: 230px 1fr 150px; gap: 14px; align-items: center; padding: 9px 4px; border-bottom: 1px solid var(--line) }
+.filas li:hover { background: #FCFCFD }
+.filas li.nada { display: block; color: var(--muted); padding: 20px 4px }
+.qui { display: flex; flex-direction: column; min-width: 0 }
+.qui b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.qui span { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.qui .otro { color: var(--fg) } .qui em { font-style: normal; font-size: 11px; color: var(--muted); border-bottom: 1px dotted }
+.pista2 { position: relative; padding-top: 2px }
+.barra2 { display: flex; height: 16px; background: var(--soft); border-radius: 5px; overflow: hidden; gap: 1px }
+.seg { background: var(--c); min-width: 3px; flex: none; cursor: default }
+.seg:hover { filter: brightness(1.12) }
+.seg.abierto { background: repeating-linear-gradient(135deg, var(--c) 0 4px, color-mix(in srgb, var(--c) 35%, #fff) 4px 8px) }
+.seg.est { background: #fff; box-shadow: inset 0 0 0 2px var(--c); background-image: repeating-linear-gradient(90deg, transparent 0 4px, color-mix(in srgb, var(--c) 25%, #fff) 4px 8px) }
+.vac { font-size: 11px; color: var(--muted); padding-left: 6px; line-height: 16px }
+.desde { font-size: 11px; color: var(--muted) }
+.tot { display: flex; flex-direction: column; align-items: flex-end; gap: 2px }
+.tot b { font-size: 15px; font-variant-numeric: tabular-nums }
+.eta2 { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--soft); color: var(--muted); white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis }
+.eta2.curso { background: #FFF4DC; color: var(--warning-ink) }
+.eta2.ok { background: #E7F6EA; color: var(--good-ink) }
+.eta2.cerr { background: #EEF0F4 }
+.mas { margin: 12px auto 0; display: block }
+@media (max-width: 760px) { .filas li { grid-template-columns: 1fr auto; } .pista2 { grid-column: 1 / -1; grid-row: 2 } }
+
+.separa { display: flex; align-items: center; gap: 12px; margin: 34px 2px 4px; color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em }
+.separa::before, .separa::after { content: ""; flex: 1; height: 1px; background: var(--field) }
+.marca .logo { color: #fff; font-size: 18px }
+@media (max-width: 760px) { .top { position: static } .filtros { position: static } }

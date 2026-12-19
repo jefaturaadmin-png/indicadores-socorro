@@ -37,6 +37,18 @@ así que Observados solo descarga lo que cambió desde la vez anterior (la prime
 Plazos usados para el "% dentro del plazo": llegada 7 días, revisión 2, conformidad 3, ingreso 3, total 8
 (los mismos que marca Observados). Se cambian en `app.js` (`TRAMOS`).
 
+## Flujo completo (arriba de la página)
+
+`flujo.js` junta `compras.json` y `datos.json` y muestra el ciclo en una sola línea de 8 hitos
+(cotización enviada → 1.ª respuesta → OC con conformidad → factura emitida → llegada → revisada →
+conformidad de Compras → ingresada en LolFar), con la mediana de cada tramo, quién lo tiene y cuánto pesa
+en el total; debajo, el recorrido de cada factura u orden en una sola barra, en la misma escala.
+
+La unión orden → factura es **estimada**: el Sistema de Compras no guarda el número de factura, así que a cada
+orden con conformidad se le asigna la primera factura del mismo distribuidor emitida desde ese día y hasta
+`VENTANA` (10) días después. Para que sea exacta, el Sistema de Compras (o Observados) tendría que guardar
+el número de factura de cada orden.
+
 ## Puesta en marcha
 
 1. En Observados, crear un usuario para el robot con permiso solo de **ver** «Seguimiento de compras»

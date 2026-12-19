@@ -8,13 +8,49 @@
 </head>
 <body>
 <header class="top">
-  <div class="marca"><b>Indicadores</b><span>Ciclo de compra: de la cotización a la factura ingresada</span></div>
+  <div class="marca"><span class="logo" aria-hidden="true">fs</span><div><b>Indicadores · Ciclo de compra</b><span>De la cotización a la factura ingresada en LolFar</span></div></div>
+  <nav class="saltos" aria-label="Secciones"><a href="#flujo">Flujo completo</a><a href="#bloqueCompras">1. Cotización y OC</a><a href="#bloqueFacturas">2. Facturas</a></nav>
   <div id="estado" class="estado" role="status">Cargando datos…</div>
 </header>
 
 <main>
+  <div class="bloque" id="flujo"><h1><span class="num">→</span>Flujo completo</h1><span>Sistema de Compras + Observados, en una sola línea</span></div>
+  <section class="filtros libre" aria-label="Filtros del flujo completo">
+    <label>Desde<select id="gDesde"></select></label>
+    <label>Hasta<select id="gHasta"></select></label>
+    <label class="ancho">Distribuidor<select id="gDist"></select></label>
+    <button id="gLimpiar" type="button">Limpiar filtros</button>
+  </section>
+
+  <section class="heroFlujo" aria-labelledby="tGen">
+    <h2 id="tGen">El ciclo de principio a fin</h2>
+    <p class="sub">Cada tramo muestra la mediana (el caso típico) y quién tiene la pelota en ese momento. Pasa el mouse para ver el detalle.</p>
+    <div id="gKpis" class="kpiFila"></div>
+    <div id="gLinea"></div>
+    <h3 class="h3">¿Dónde se va el tiempo?</h3>
+    <div id="gProp"></div>
+    <p class="nota2">La factura se une a su orden de forma <b>estimada</b> (mismo distribuidor, primera factura emitida hasta 10 días después de la conformidad), porque el Sistema de Compras todavía no guarda el número de factura. Los tramos estimados van con borde punteado.</p>
+  </section>
+
+  <section aria-labelledby="tUno">
+    <div class="titBtn"><h2 id="tUno">Recorrido de cada una</h2>
+      <div id="gVista" class="seg2" role="group" aria-label="Ver por"><button type="button" data-v="fac" aria-pressed="true">Por factura</button><button type="button" data-v="ord" aria-pressed="false">Por orden de compra</button></div></div>
+    <p class="sub">Una línea por factura u orden, de su primer paso al último, en la misma escala. El tramo rayado sigue abierto hoy.</p>
+    <div class="filtros2">
+      <label>Mostrar<select id="gEst"><option value="">Todas</option><option value="curso">En curso</option><option value="cerr">Terminadas</option><option value="vinc">Con orden y factura unidas</option><option value="comp">Completas (cotización → LolFar)</option></select></label>
+      <label>Ordenar<select id="gOrd"><option value="rec">Más recientes</option><option value="lento">Más lentas</option></select></label>
+      <label class="ancho">Buscar<input id="gTxt" type="search" placeholder="Número de orden o factura"></label>
+      <span id="gCuenta" class="cuenta"></span>
+    </div>
+    <div class="leyenda chica"><span><i style="background:var(--q-prov)"></i>Proveedor</span><span><i style="background:var(--q-comp)"></i>Compras</span><span><i style="background:var(--q-rec)"></i>Recepción</span><span><i style="background:var(--q-alm)"></i>Ingreso LolFar</span><span><i class="rayado"></i>En curso</span><span><i class="punteado"></i>Estimado</span></div>
+    <ol id="gFilas" class="filas"></ol>
+    <button id="gMas" type="button" class="mas" hidden>Mostrar 40 más</button>
+  </section>
+
+  <div class="separa"><span>Detalle por etapa</span></div>
+
   <div id="bloqueCompras">
-  <div class="bloque"><h1>1. Cotización y orden de compra</h1><span>Sistema de Compras · <span id="cEstado" role="status">Cargando…</span></span></div>
+  <div class="bloque"><h1><span class="num">1</span>Cotización y orden de compra</h1><span>Sistema de Compras · <span id="cEstado" role="status">Cargando…</span></span></div>
   <section class="filtros libre" aria-label="Filtros de órdenes">
     <label>Desde<select id="cDesde"></select></label>
     <label>Hasta<select id="cHasta"></select></label>
@@ -59,7 +95,7 @@
   </section>
   </div>
 
-  <div class="bloque"><h1>2. Facturas: llegada, revisión e ingreso</h1><span>Observados</span></div>
+  <div class="bloque" id="bloqueFacturas"><h1><span class="num">2</span>Facturas: llegada, revisión e ingreso</h1><span>Observados</span></div>
   <section class="filtros" aria-label="Filtros">
     <label>Empresa<select id="fEmp"></select></label>
     <label>Desde<select id="fDesde"></select></label>
@@ -113,5 +149,6 @@
 <div id="tip" class="tip" role="tooltip" hidden></div>
 <script src="app.js"></script>
 <script src="compras.js"></script>
+<script src="flujo.js"></script>
 </body>
 </html>

@@ -91,6 +91,8 @@
     return x;
   }
 
+  window.ComprasRecorrido = recorrido; // lo usa flujo.js (recorrido completo)
+
   /* ---------- lectura ---------- */
   async function cargar() {
     const r = await fetch('compras.json?v=' + Date.now(), { cache: 'no-store' });
