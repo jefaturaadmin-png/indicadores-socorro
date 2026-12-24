@@ -49,11 +49,9 @@ lo tienen). Como la recepción hoy es solo día, se cuentan días calendario de 
 algún día la recepción trae hora, se usa el tiempo real. Cuando hay XML, la fecha de emisión aparece como un punto
 dentro del tramo y su desglose (OC → emisión, emisión → recepción) en el tooltip; es solo un detalle.
 
-Unión orden → factura:
-- **Exacta** desde el 19/12/2026: en Observados, Recepción no puede registrar la revisión sin poner la orden de compra
-  (correlativo: «686», o «686, 690» si son varias; «S/OC» si no tiene orden). El robot la guarda en `datos.json` (`oc`).
-- **Estimada** para las facturas anteriores sin ese dato: a cada orden con conformidad se le asigna la primera factura
-  sin OC del mismo distribuidor emitida desde ese día y hasta `VENTANA` (10) días después. Sale marcada «estimada».
+Unión orden → factura: **solo la orden de compra que Recepción pone en Observados** (desde el 19/12/2026 la
+revisión no se puede registrar sin ella: correlativo «686», «686, 690» si son varias, o «S/OC»). El robot la guarda
+en `datos.json` (`oc`). No se estima ninguna unión: las facturas sin ese dato quedan sin orden.
 
 ## Puesta en marcha
 

@@ -2,13 +2,10 @@
    Tramo principal del medio: OC con conformidad → recepción (siempre, haya o no XML). La emisión de la factura
    solo se usa como detalle dentro de ese tramo cuando hay XML.
    Junta compras.json (Sistema de Compras) y datos.json (Observados).
-   Unión orden → factura:
-   - EXACTA cuando Recepción puso en Observados la orden de compra de la factura (campo «oc»: «686», «686, 690» o «S/OC»).
-   - ESTIMADA para lo anterior a ese campo: a cada orden con conformidad se le asigna la primera factura sin OC del
-     mismo distribuidor emitida desde ese día y hasta VENTANA días después (una factura por orden). */
+   Unión orden → factura: SOLO la orden de compra que Recepción puso en Observados (campo «oc»: «686», «686, 690»
+   o «S/OC»). Las facturas sin ese dato quedan sin orden; no se estima ninguna unión. */
 (() => {
   'use strict';
-  const VENTANA = 10; // días para buscar la factura después de la conformidad de la OC
   const QUIEN = {
     prov: { n: 'Proveedor', c: 'var(--q-prov)' },
     comp: { n: 'Compras', c: 'var(--q-comp)' },
@@ -133,15 +130,7 @@
     };
     // 1. Exacta: la orden que puso Recepción en Observados
     FAC.forEach((f) => f.ocs.forEach((n) => { const o = porNum.get(n); if (o) atar(o, f, true); }));
-    // 2. Estimada: solo facturas sin OC registrada y órdenes que siguen sin factura
-    const porKey = new Map();
-    FAC.forEach((f) => { if (f.p.e === null || f.oc || usadas.has(f.id)) return; if (!porKey.has(f.key)) porKey.set(f.key, []); porKey.get(f.key).push(f); });
-    porKey.forEach((L) => L.sort((a, b) => a.p.e - b.p.e || String(a.id).localeCompare(String(b.id))));
-    ORD.filter((o) => o.apr !== null && !o.fac).sort((a, b) => a.apr - b.apr).forEach((o) => {
-      const desde = diaLima(o.apr), hasta = diaLima(o.apr + VENTANA * 86400000);
-      const f = (porKey.get(o.key) || []).find((x) => !usadas.has(x.id) && diaLima(x.p.e) >= desde && diaLima(x.p.e) <= hasta);
-      if (f) atar(o, f, false);
-    });
+    // Solo la OC que Recepción puso en Observados: no se estima ninguna unión.
   }
 
   // Recorrido completo de una fila: orden (+ factura) o (orden +) factura
@@ -261,7 +250,7 @@
     $('gCuenta').textContent = `${num(L.length, 0)} ${vista === 'ord' ? 'órdenes' : 'facturas'}${L.length > vis.length ? ` · se muestran ${vis.length}` : ''}`;
     $('gMas').hidden = L.length <= vis.length;
     $('gFilas').innerHTML = vis.map(({ x, c }, iFila) => {
-      const tag = (e) => (e ? '' : ' <em>estimada</em>');
+      const tag = () => '';
       const otro = x.tipo === 'ord' ? (x.fac ? `→ ${esc(x.fac.id)}${tag(x.exacta)}` : '') : x.ord ? `← ${esc(x.ord.id)}${tag(x.exacta)}` : x.sinOc ? 'Sin orden de compra' : x.oc ? `OC ${esc(x.oc)} · no está en Compras` : '';
       // 6 tramos fijos: hecho, en curso, sin fecha, pendiente o no aplica
       const T = TR.map((tr) => ({ tr, d: null, est: '', a: null, b: null, n: 0 }));
