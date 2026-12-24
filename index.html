@@ -49,6 +49,7 @@
 </dialog>
 
 <main>
+  <div class="vista" data-vista="flujo">
   <div class="bloque" id="flujo"><h1>Flujo completo</h1><span></span></div>
   <section class="filtros libre" aria-label="Filtros del flujo completo">
     <label>Desde<select id="gDesde"></select></label>
@@ -79,9 +80,9 @@
     <button id="gMas" type="button" class="mas" hidden>Mostrar 40 más</button>
   </section>
 
-  <div class="separa"><span>Detalle por etapa</span></div>
+  </div>
 
-  <div id="bloqueCompras">
+  <div id="bloqueCompras" class="vista" data-vista="bloqueCompras" hidden>
   <div class="bloque"><h1><span class="num">01</span>Cotización y orden de compra</h1><span>Sistema de Compras · <span id="cEstado" role="status">Cargando…</span></span></div>
   <section class="filtros libre" aria-label="Filtros de órdenes">
     <label>Desde<select id="cDesde"></select></label>
@@ -127,6 +128,7 @@
   </section>
   </div>
 
+  <div class="vista" data-vista="bloqueFacturas" hidden>
   <div class="bloque" id="bloqueFacturas"><h1><span class="num">02</span>Facturas: llegada, revisión e ingreso</h1><span>Observados</span></div>
   <section class="filtros" aria-label="Filtros">
     <label>Empresa<select id="fEmp"></select></label>
@@ -176,6 +178,7 @@
     <p class="sub" id="detSub"></p>
     <div class="tabla"><table id="tablaDet"></table></div>
   </section>
+  </div>
 </main>
 
 <div id="tip" class="tip" role="tooltip" hidden></div>
@@ -185,5 +188,6 @@
 <script src="flujo.js"></script>
 <script src="actualizar.js"></script>
 <script src="detalle.js"></script>
+<script src="vistas.js"></script>
 </body>
 </html>

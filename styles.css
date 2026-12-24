@@ -438,3 +438,7 @@ td.lento { font-weight: 600 }
 .detLlave label { flex: 1 }
 .detLlave .prim { background: var(--naranja); border: 1px solid var(--naranja); color: #fff; border-radius: 8px; padding: 8px 16px; font: 600 13px var(--f); cursor: pointer }
 @media (max-width: 900px) { .detCols, .detRes { grid-template-columns: 1fr } }
+
+/* 24/12: cada módulo en su pestaña */
+.vista[hidden] { display: none !important }
+.saltos a.activa { color: var(--fg); font-weight: 600; border-bottom-color: var(--naranja) }
