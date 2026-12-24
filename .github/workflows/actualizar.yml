@@ -53,15 +53,24 @@ jobs:
           COMPRAS_CLAVE: ${{ secrets.COMPRAS_CLAVE }}
         run: node robot/compras.mjs
 
+      # Líneas del XML y productos de la OC, cifrados con DETALLE_CLAVE (la página pide esa clave para verlos)
+      - name: Cifrar detalle
+        if: always()
+        continue-on-error: true
+        env:
+          DETALLE_CLAVE: ${{ secrets.DETALLE_CLAVE }}
+        run: node robot/cifrar.mjs
+
       - name: Guardar datos
         if: always()
         run: |
           git config user.name "robot-indicadores"
           git config user.email "robot-indicadores@users.noreply.github.com"
           # Si otra ejecución guardó antes, se parte de lo último y se ponen encima los datos recién leídos
-          mkdir -p /tmp/nuevos && cp datos.json /tmp/nuevos/ && if [ -f compras.json ]; then cp compras.json /tmp/nuevos/; fi
+          mkdir -p /tmp/nuevos && cp datos.json /tmp/nuevos/ && if [ -f compras.json ]; then cp compras.json /tmp/nuevos/; fi && if [ -f detalle.enc ]; then cp detalle.enc /tmp/nuevos/; fi
           git fetch -q origin main && git reset -q --hard origin/main
-          cp /tmp/nuevos/*.json .
+          cp /tmp/nuevos/* .
           git add datos.json
           if [ -f compras.json ]; then git add compras.json; fi
+          if [ -f detalle.enc ]; then git add detalle.enc; fi
           git diff --cached --quiet || (git commit -m "Datos actualizados $(date -u +%F)" && git push)

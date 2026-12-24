@@ -65,7 +65,7 @@
     return w[0] || String(n || '').toUpperCase().trim() || '(sin distribuidor)';
   };
 
-  let ORD = [], FAC = [], NOMBRE = new Map(), MES = [], vista = 'fac', mostrar = 40;
+  let ORD = [], FAC = [], NOMBRE = new Map(), MES = [], vista = 'fac', mostrar = 40, VIS = [], POR_NUM = new Map();
 
   /* ---------- armar ---------- */
   function deFactura(x) {
@@ -119,7 +119,7 @@
   }
 
   function unir() {
-    const usadas = new Set(), porNum = new Map();
+    const usadas = new Set(), porNum = POR_NUM;
     ORD.forEach((o) => { if (o.num) porNum.set(o.num, o); });
     const atar = (o, f, exacta) => {
       if (!f.ord) {
@@ -195,6 +195,18 @@
       pintarLista();
     }));
     $('gMas').addEventListener('click', () => { mostrar += 40; pintarLista(); });
+    // Clic en una fila: factura (XML) y su(s) orden(es) de compra, lado a lado (detalle.js)
+    $('gFilas').addEventListener('click', (ev) => {
+      const li = ev.target.closest('li.clic'); if (!li || !window.DetalleAbrir) return;
+      const it = VIS[Number(li.dataset.i)]; if (!it) return;
+      const x = it.x, f = x.tipo === 'fac' ? x : x.fac;
+      let ords = x.tipo === 'ord' ? [x] : (x.ocs || []).map((n) => POR_NUM.get(n)).filter(Boolean);
+      if (!ords.length && x.ord) ords = [x.ord];
+      window.DetalleAbrir({
+        fac: f ? { id: f.id, prov: f.prov, oc: f.oc, sinOc: f.sinOc } : null,
+        ords: ords.map((o) => ({ id: o.id, prov: o.prov, lab: o.lab, apr: o.apr, exacta: !!(f && f.ocs && f.ocs.includes(o.num)) })),
+      });
+    });
   }
   const enPeriodo = (x) => { const d = $('gDesde').value, h = $('gHasta').value; return (!d || x.mes >= d) && (!h || x.mes <= h); };
   function listaDist() {
@@ -245,10 +257,10 @@
       (!txt || [x.id, x.fac && x.fac.id, x.ord && x.ord.id].some((v) => v && String(v).toUpperCase().replace(/\s+/g, '').includes(txt))));
     const ord = $('gOrd').value;
     L.sort((a, b) => (ord === 'lento' ? b.c.total - a.c.total : (b.c.ini || 0) - (a.c.ini || 0)));
-    const vis = L.slice(0, mostrar);
+    const vis = L.slice(0, mostrar); VIS = vis;
     $('gCuenta').textContent = `${num(L.length, 0)} ${vista === 'ord' ? 'órdenes' : 'facturas'}${L.length > vis.length ? ` · se muestran ${vis.length}` : ''}`;
     $('gMas').hidden = L.length <= vis.length;
-    $('gFilas').innerHTML = vis.map(({ x, c }) => {
+    $('gFilas').innerHTML = vis.map(({ x, c }, iFila) => {
       const tag = (e) => (e ? '' : ' <em>estimada</em>');
       const otro = x.tipo === 'ord' ? (x.fac ? `→ ${esc(x.fac.id)}${tag(x.exacta)}` : '') : x.ord ? `← ${esc(x.ord.id)}${tag(x.exacta)}` : x.sinOc ? 'Sin orden de compra' : x.oc ? `OC ${esc(x.oc)} · no está en Compras` : '';
       // 6 tramos fijos: hecho, en curso, sin fecha, pendiente o no aplica
@@ -279,7 +291,7 @@
         return `<div class="t8 ${o.est}${i <= ult && o.est !== 'na' ? ' a' : ''}${o.est === 'ok' || o.est === 'sd' ? ' b' : ''}" style="--c:${q.c}" data-tip="${esc(tip)}"><span class="lab">${vis2 ? dur(o.d, dia) : ''}</span><span class="ln">${ptoEmi(o)}</span></div>`;
       }).join('');
       const cls = c.enCurso ? 'curso' : x.tipo === 'fac' && x.s === 'X' ? 'cerr' : c.segs.length ? 'ok' : '';
-      return `<li><div class="qui"><b>${esc(x.id)}</b><span>${esc(NOMBRE.get(x.key) || x.prov)}${x.lab ? ' · ' + esc(x.lab) : ''}</span>${otro ? `<span class="otro">${otro}</span>` : `<span>${fTxt(c.ini)}</span>`}</div>` +
+      return `<li class="clic" data-i="${iFila}" title="Clic: ver la factura (XML) junto a su orden de compra"><div class="qui"><b>${esc(x.id)}</b><span>${esc(NOMBRE.get(x.key) || x.prov)}${x.lab ? ' · ' + esc(x.lab) : ''}</span>${otro ? `<span class="otro">${otro}</span>` : `<span>${fTxt(c.ini)}</span>`}</div>` +
         `<div class="mini8">${tramos}</div>` +
         `<div class="tot"><b>${dur(c.total, !c.o && !c.enCurso)}</b><span class="eta2 ${cls}">${esc(c.estado)}</span></div></li>`;
     }).join('') || '<li class="nada">Nada con estos filtros.</li>';

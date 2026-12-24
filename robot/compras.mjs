@@ -1,6 +1,7 @@
 /* Robot de indicadores · Sistema de Compras.
    Inicia sesión en Firebase con un usuario solo de consulta, hace GET a /api/shared-state de la clave
    «sistema_compras_ordenes_v1» y guarda en compras.json solo fechas, estados y nombres (sin precios ni correos).
+   Los productos con precios van aparte a .detalle-oc.json, que solo se publica cifrado (robot/cifrar.mjs).
    No escribe nada en el Sistema de Compras: solo usa GET.
    Secretos (GitHub → Settings → Secrets → Actions):
      COMPRAS_URL      dirección del Sistema de Compras, por ejemplo https://xxxx.vercel.app
@@ -87,5 +88,18 @@ const salida = ordenes
   });
 
 fs.writeFileSync('compras.json', JSON.stringify({ act: new Date().toISOString(), ordenes: salida }));
+
+// Productos de cada orden (con precios) para comparar con el XML de la factura. Va a .detalle-oc.json, que NO se
+// publica: robot/cifrar.mjs lo cifra con la clave DETALLE_CLAVE.
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const detOc = {};
+ordenes.filter((o) => o && typeof o.id === 'string' && Array.isArray(o.productos)).forEach((o) => {
+  detOc[o.id] = {
+    n: txt(o.numeroOrden), dist: txt(o.distribuidor), lab: txt(o.laboratorio), est: txt(o.estado), apr: txt(o.fechaAprobacion),
+    ps: o.productos.map((p) => ({ sku: txt(p.sku), p: txt(p.producto), q: num(p.cantidad), qa: num(p.cantidadAtendida), b: num(p.bonificacion),
+      pr: num(p.precioCotizadoIgv), fv: txt(p.fechaVencimiento), ea: txt(p.estadoAtencion), ap: p.aprobado !== false && (p.estadoAtencion || 'atiende') === 'atiende' ? 1 : 0 })),
+  };
+});
+fs.writeFileSync('.detalle-oc.json', JSON.stringify(detOc));
 const conHist = salida.filter((o) => o.h).length;
 console.log(`Listo: ${salida.length} órdenes del Sistema de Compras (${conHist} con historial completo).`);

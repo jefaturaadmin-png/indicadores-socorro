@@ -1,2 +1,4 @@
 .perfil/
 node_modules/
+.detalle-xml.json
+.detalle-oc.json

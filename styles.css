@@ -389,3 +389,52 @@ td.lento { font-weight: 600 }
 
 /* 24/12: punto de la emisión (XML) dentro del tramo OC → recepción */
 .t8 .ln .emi { position: absolute; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; border: 1.5px solid var(--c); box-sizing: border-box }
+
+/* 24/12: clic en una factura → XML y orden de compra lado a lado */
+.filas li.clic { cursor: pointer }
+.filas li.clic:hover { background: var(--soft) }
+.dlgDet { max-width: 1280px; width: calc(100% - 32px); max-height: calc(100vh - 32px); padding: 18px 20px }
+.detCab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px }
+.detCab h2 { margin: 0; font-size: 18px }
+.detX { border: 0; background: none; font-size: 26px; line-height: 1; cursor: pointer; color: var(--muted); padding: 0 4px }
+.detX:hover { color: var(--fg) }
+.detCols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start }
+.detOcs { display: grid; gap: 14px }
+.detCol { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: #fff; min-width: 0 }
+.detCol .tabla { overflow-x: auto }
+.detCol h3 { margin: 0 0 8px; font-size: 15px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px }
+.detFuente { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em }
+.detDatos { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 10px; font-size: 12.5px }
+.detDatos span { display: flex; flex-direction: column }
+.detDatos small { color: var(--muted); font-size: 11px }
+.detDatos em { font-style: normal; color: var(--muted); font-size: 11px }
+.detT { width: 100%; font-size: 12px; border-collapse: collapse }
+.detT th, .detT td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top }
+.detT .num { text-align: right; white-space: nowrap }
+.detT .u { color: var(--muted); font-size: 10.5px }
+.detT .sub2 { color: var(--muted); font-size: 10.5px }
+.detT tr.bon td { background: rgba(22,163,74,.06) }
+.detT tr.sinPar td { background: #FFF6ED }
+.detT tr.mal td { background: #FEF3F2 }
+.detT tr.hl td { background: #E8F4FC !important }
+.par { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 9px; background: var(--celeste); color: #fff; font-size: 10.5px; font-weight: 700; padding: 0 4px }
+.par.no { background: var(--naranja) }
+.chip { display: inline-block; border-radius: 4px; padding: 0 6px; font-size: 11px; font-weight: 600; line-height: 18px; white-space: normal }
+.chip.ok { background: #ECFDF3; color: #067647 }
+.chip.dif { background: #FFFAEB; color: #B54708 }
+.chip.mal { background: #FEF3F2; color: #B42318 }
+.detPie { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 8px; font-size: 12.5px; color: var(--muted) }
+.detPie b { font-size: 16px; color: var(--fg) }
+.detRes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 6px }
+.detRes > div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; box-shadow: inset 3px 0 0 #12B76A }
+.detRes > div.dif { box-shadow: inset 3px 0 0 var(--naranja) }
+.detRes small { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; font-weight: 600 }
+.detRes b { font-size: 16px } .detRes b i { font-style: normal; font-weight: 400; color: var(--muted); font-size: 12px }
+.detRes em { font-style: normal; font-size: 12px; color: #344054 }
+.detNota { margin: 0 0 12px; font-size: 11.5px }
+.detAct { margin: 10px 0 0; font-size: 11.5px; text-align: right }
+.detLlave { max-width: 420px }
+.detLlave form { display: flex; gap: 8px; align-items: end; margin: 10px 0 }
+.detLlave label { flex: 1 }
+.detLlave .prim { background: var(--naranja); border: 1px solid var(--naranja); color: #fff; border-radius: 8px; padding: 8px 16px; font: 600 13px var(--f); cursor: pointer }
+@media (max-width: 900px) { .detCols, .detRes { grid-template-columns: 1fr } }

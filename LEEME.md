@@ -84,3 +84,17 @@ GitHub solo deja lanzarlo con un **token fine-grained** (Only select repositorie
 Permissions → **Actions: Read and write**, nada más). La primera vez que se pulsa el botón la página lo pide y lo guarda
 solo en ese navegador (`localStorage`); nunca se escribe en el código. Si vence o no tiene permiso, se borra y se vuelve a pedir.
 Lógica en `actualizar.js`.
+
+
+## Factura y orden de compra lado a lado (clic en una fila)
+
+Al hacer clic en una factura del «Recorrido de cada una» se abre su XML (Observados) junto a su orden u órdenes de
+compra (Sistema de Compras), con los productos emparejados por nombre (#), las diferencias de cantidad,
+bonificación y precio, y la comparación de totales y unidades.
+
+Como esta página es pública, ese detalle (productos y precios) **no** va en `datos.json` ni en `compras.json`:
+los robots lo dejan en archivos que no se publican (`.detalle-xml.json`, `.detalle-oc.json`) y `robot/cifrar.mjs`
+los publica cifrados en `detalle.enc` (AES-GCM, clave derivada con PBKDF2). La página pide la clave una vez y la
+guarda solo en ese navegador. Para activarlo: GitHub → Settings → Secrets and variables → Actions → secreto
+**DETALLE_CLAVE** con la clave que quieras, y actualizar. Los XML salen de la copia que Observados ya tiene en el
+navegador del robot (0 lecturas) y abarcan los últimos 150 días.

@@ -139,6 +139,34 @@ filas.forEach((r) => {
 });
 console.log(`Horas: ${horas.n} pedidos en copia local; ${filas.filter((r) => r.rh).length} recepciones y ${filas.filter((r) => r.ch).length} conformidades con hora`);
 
+// Detalle de cada factura (líneas del XML) para comparar con su OC: de la copia local de «xmlf» (0 lecturas).
+// Se guarda aparte (.detalle-xml.json, no se publica); robot/cifrar.mjs lo cifra con la clave DETALLE_CLAVE.
+const docsIndic = new Set(filas.map((r) => String(r.d).toUpperCase().replace(/[\s-]+/g, '').replace(/^([A-Z]+\d*?)0+/, '$1')));
+const xml = await page.evaluate(async ([SDK, desde]) => {
+  const { getApp } = await import(SDK + 'firebase-app.js');
+  const f = await import(SDK + 'firebase-firestore.js');
+  const s = await f.getDocsFromCache(f.collection(f.getFirestore(getApp()), 'xmlf'));
+  const out = []; let sinLineas = 0;
+  s.docs.forEach((d) => {
+    const x = d.data();
+    if (x.tipo !== 'FACTURA' || String(x.fecha || '') < desde) return;
+    if (!Array.isArray(x.lineas) || !x.lineas.length) { sinLineas++; return; }
+    out.push({ s: x.serie, n: x.num, f: x.fecha, t: x.total ?? null, em: (x.emisor && x.emisor.nom) || '', ruc: (x.emisor && x.emisor.ruc) || '', cl: (x.cliente && x.cliente.nom) || '',
+      ls: x.lineas.map((l) => ({ c: l.cod || '', p: l.desc || '', lo: l.lote || '', fv: l.fv || '', q: l.cant ?? null, u: l.um || '', t: l.total ?? null, b: l.bonif ? 1 : 0 })) });
+  });
+  return { n: s.size, out, sinLineas };
+}, [SDK, new Date(Date.now() - 150 * 86400000).toISOString().slice(0, 10)]).catch((e) => { console.warn('Sin XML en copia local:', e.message); return { n: 0, out: [], sinLineas: 0 }; });
+{
+  const numDoc = (n) => String(n ?? '').replace(/^0+(?=\d)/, '');
+  const det = {};
+  xml.out.forEach((x) => {
+    const k = `${x.s}${numDoc(x.n)}`.toUpperCase().replace(/[\s-]+/g, '').replace(/^([A-Z]+\d*?)0+/, '$1');
+    if (docsIndic.has(k)) det[k] = x;
+  });
+  fs.writeFileSync('.detalle-xml.json', JSON.stringify(det));
+  console.log(`XML: ${xml.n} en copia local; ${Object.keys(det).length} facturas con detalle (últimos 150 días)${xml.sinLineas ? `, ${xml.sinLineas} sin líneas en la copia` : ''}`);
+}
+
 const lecturas = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('lecturas') || 'null'); } catch (e) { return null; } });
 await ctx.close();
 
