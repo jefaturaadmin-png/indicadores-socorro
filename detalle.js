@@ -33,30 +33,49 @@
     return JSON.parse(txt);
   }
 
-  /* ---------- emparejar productos por nombre ---------- */
-  const RUIDO = new Set(['X', 'DE', 'EN', 'CON', 'Y', 'LA', 'EL', 'POR', 'PARA', 'UND', 'UNID', 'CAJA']);
-  const toks = (s) => new Set(String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/(\d),(\d)/g, '$1.$2')
-    .split(/[^A-Z0-9.]+/).map((w) => w.replace(/^\.+|\.+$/g, '')).filter((w) => w.length >= 2 && !RUIDO.has(w)));
-  function parecido(a, b) {
-    if (!a.size || !b.size) return 0;
-    let n = 0; a.forEach((w) => { if (b.has(w)) n++; });
-    // la primera palabra (el nombre del producto) pesa más
-    const [a0] = a, [b0] = b;
-    return n / Math.min(a.size, b.size) + (a0 === b0 ? 0.25 : 0);
+  /* ---------- emparejar productos: nombre + presentación + cantidad (en cualquier orden) ---------- */
+  const RUIDO = new Set(['X', 'DE', 'EN', 'CON', 'Y', 'LA', 'EL', 'POR', 'PARA', 'UND', 'UNID', 'CAJA', 'B', 'FCO', 'FRASCO', 'TUBO']);
+  const UNI = { GR: 'G', GRS: 'G', G: 'G', MG: 'MG', MCG: 'MCG', UG: 'MCG', ML: 'ML', L: 'L', UI: 'UI', '%': '%', CAP: 'CAP', CAPS: 'CAP', TAB: 'TAB', TABS: 'TAB', COMP: 'TAB', SOB: 'SOB' };
+  function rasgos(s) {
+    let t = String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/(\d),(\d)/g, '$1.$2');
+    t = t.replace(/(\d)([A-Z%])/g, '$1 $2').replace(/([A-Z])(\d)/g, '$1 $2'); // X14GR → X 14 GR
+    const med = new Set(), pal = [];
+    const re = /(\d+(?:\.\d+)?)\s*(GRS|GR|G|MCG|MG|UG|ML|L|UI|%|CAPS|CAP|TABS|TAB|COMP|SOB)\b|(\d+(?:\.\d+)?)|([A-Z]+)/g;
+    let m;
+    while ((m = re.exec(t))) {
+      if (m[1]) med.add(Number(m[1]) + UNI[m[2]]);
+      else if (m[3]) med.add(String(Number(m[3])));
+      else if (m[4] && m[4].length >= 2 && !RUIDO.has(m[4])) pal.push(m[4]);
+    }
+    return { pal: new Set(pal), med, p0: pal[0] || '' };
+  }
+  function puntaje(x, o, lx, po) {
+    let n = 0; x.pal.forEach((w) => { if (o.pal.has(w)) n++; });
+    const nom = x.pal.size && o.pal.size ? n / Math.min(x.pal.size, o.pal.size) : 0;
+    if (nom < 0.5 || (x.p0 && o.p0 && x.p0 !== o.p0)) return 0; // otro producto
+    let s = nom * 2;
+    // Presentación: si las dos la dicen y no coincide ninguna medida con unidad, es otro producto
+    const conU = (S) => [...S].filter((v) => /[A-Z%]$/.test(v));
+    const mx = conU(x.med), mo = conU(o.med);
+    if (mx.length && mo.length) { const c = mx.filter((v) => o.med.has(v)).length; if (!c) return 0; s += 2 * (c / Math.min(mx.length, mo.length)); }
+    // Cantidad que coincide: desempata (vendido con la cantidad; bonificación con la bonificación)
+    const q = Number(lx.q) || 0;
+    if (lx.b ? q === (po.b || 0) : q === (po.qa || 0)) s += 1;
+    return s;
   }
   function emparejar(xls, ops) {
-    const tx = xls.map((l) => toks(l.p)), to = ops.map((p) => toks(p.p));
+    const rx = xls.map((l) => rasgos(l.p)), ro = ops.map((p) => rasgos(p.p));
     const pares = [];
-    ops.forEach((_, j) => xls.forEach((_, i) => { const s = parecido(tx[i], to[j]); if (s >= 0.5) pares.push([s, i, j]); }));
+    ops.forEach((p, j) => xls.forEach((l, i) => { const v = puntaje(rx[i], ro[j], l, p); if (v > 0) pares.push([v, i, j]); }));
     pares.sort((a, b) => b[0] - a[0]);
     const xa = new Map(), oa = new Map(); // línea XML → producto OC; producto OC → [líneas XML]
-    // primero lo vendido, luego las bonificaciones (pueden ir a un producto que ya tiene su línea)
-    [0, 1].forEach((bon) => pares.forEach(([, i, j]) => {
-      if (xa.has(i) || (xls[i].b ? 1 : 0) !== bon) return;
-      const ya = oa.get(j) || [];
+    // Cada producto de la OC recibe a lo más una línea vendida y una de bonificación
+    pares.forEach(([, i, j]) => {
+      if (xa.has(i)) return;
+      const bon = xls[i].b ? 1 : 0, ya = oa.get(j) || [];
       if (ya.some((k) => (xls[k].b ? 1 : 0) === bon)) return;
       xa.set(i, j); oa.set(j, [...ya, i]);
-    }));
+    });
     return { xa, oa };
   }
 
@@ -109,6 +128,9 @@
     const ops = []; ocs.forEach(({ d }) => d && d.ps.forEach((p) => { if (p.ap && (p.qa || 0) > 0) ops.push(p); }));
     ops.forEach((p) => { delete p._par; delete p._cmp; });
     let resumen = '';
+    // ¿Los totales de línea del XML ya traen IGV? Se ve comparando su suma con el total de la factura.
+    const sumL = xls.filter((l) => !l.b).reduce((a, l) => a + (Number(l.t) || 0), 0), totF = Number(x && x.t) || 0;
+    const fIgv = totF && Math.abs(sumL - totF) <= Math.abs(sumL * IGV - totF) ? 1 : IGV;
     if (x && ops.length) {
       const { xa, oa } = emparejar(xls, ops);
       let n = 0;
@@ -118,7 +140,7 @@
         p._par = n; (oa.get(j) || []).forEach((i) => { xls[i]._par = n; }); n++;
         const q = ls.filter((l) => !l.b).reduce((a, l) => a + (Number(l.q) || 0), 0), b = ls.filter((l) => l.b).reduce((a, l) => a + (Number(l.q) || 0), 0);
         const vt = ls.filter((l) => !l.b).reduce((a, l) => a + (Number(l.t) || 0), 0);
-        const pu = q ? (vt / q) * IGV : null, okQ = q === (p.qa || 0), okB = b === (p.b || 0);
+        const pu = q ? (vt / q) * fIgv : null, okQ = q === (p.qa || 0), okB = b === (p.b || 0);
         const dp = pu !== null && p.pr ? (pu - p.pr) / p.pr : 0, okP = Math.abs(dp) <= 0.02;
         const notas = [];
         if (!okQ) notas.push(`XML ${ent(q)} (OC ${ent(p.qa)})`);
@@ -134,7 +156,7 @@
         <div class="${okTot ? 'ok' : 'dif'}"><small>Total factura vs. OC</small><b>S/ ${mil(totX)} <i>vs.</i> S/ ${mil(totOc)}</b><em>${okTot ? 'Coinciden' : `${dif > 0 ? 'Factura cobra' : 'Factura es menor por'} S/ ${mil(Math.abs(dif))}`}</em></div>
         <div class="${undX === undOc ? 'ok' : 'dif'}"><small>Unidades (con bonif.)</small><b>${ent(undX)} <i>vs.</i> ${ent(undOc)}</b><em>${undX === undOc ? 'Coinciden' : `Diferencia ${ent(undX - undOc)}`}</em></div>
         <div class="${nDif || nFal || nSob ? 'dif' : 'ok'}"><small>Productos</small><b>${nOk} iguales</b><em>${[nDif && `${nDif} con diferencia`, nFal && `${nFal} faltan en la factura`, nSob && `${nSob} línea(s) del XML no están en la OC`].filter(Boolean).join(' · ') || 'Todo coincide'}</em></div>
-      </div><p class="sub detNota">Los productos se emparejan por nombre (los códigos del XML y de la OC son distintos); el número # une cada línea con la suya. El precio del XML se calcula con IGV (total de la línea ÷ cantidad × 1.18).</p>`;
+      </div><p class="sub detNota">Los productos se emparejan por nombre, presentación (g, mg, ml…) y cantidad, en cualquier orden (los códigos del XML y de la OC son distintos); el número # une cada línea con la suya. El precio del XML con IGV = total de la línea ÷ cantidad${fIgv === 1 ? ' (en esta factura las líneas ya traen IGV)' : ' × 1.18'}.</p>`;
     }
     const xFinal = x ? { ...x, ls: xls } : null;
     $('detTit').textContent = fac ? `Factura ${fac.id}` : `Orden ${sel.ords[0] ? sel.ords[0].id : ''}`;
