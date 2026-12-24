@@ -106,6 +106,39 @@ filas.forEach((r) => {
   if (k && obs.m[k]) r.o = obs.m[k];
 });
 
+// Horas reales de recepción y conformidad: de la copia de «pedidos» que Observados ya tiene en el navegador (0 lecturas).
+// Recepción = cuándo se registró el pedido (creado); conformidad = conformeFecha. Las filas importadas de la hoja
+// tienen horas puestas a mano (12:00) y no se usan. La revisión (f2) solo guarda el día: no hay hora que copiar.
+const horas = await page.evaluate(async (SDK) => {
+  const { getApp } = await import(SDK + 'firebase-app.js');
+  const f = await import(SDK + 'firebase-firestore.js');
+  const s = await f.getDocsFromCache(f.collection(f.getFirestore(getApp()), 'pedidos'));
+  const ms = (x) => (!x ? 0 : x.toMillis ? x.toMillis() : typeof x === 'string' ? Date.parse(x) || 0 : x instanceof Date ? x.getTime() : 0);
+  const m = {};
+  s.docs.forEach((d) => {
+    const p = d.data(), t = String(p.factura ?? '').toUpperCase().trim();
+    let k = (t.match(/([A-Z]{1,3}\d{1,4})\s*[- ]\s*0*(\d{2,})/) || []).slice(1).join('-');
+    if (!k) k = (t.match(/^0*(\d{2,})$/) || [])[1] || '';
+    if (!k) return;
+    const h = {};
+    if (!/\(hoja\)\s*$/.test(String(p.recibidoPor || '')) && ms(p.creado)) h.rh = new Date(ms(p.creado)).toISOString();
+    if (p.conforme && !/firma en la hoja/.test(String(p.conformePor || '')) && ms(p.conformeFecha)) h.ch = new Date(ms(p.conformeFecha)).toISOString();
+    if (!m[k] || (h.rh && (!m[k].rh || h.rh > m[k].rh))) m[k] = h; // si se repite, la recepción más reciente
+  });
+  return { n: s.size, m };
+}, SDK).catch((e) => { console.warn('Sin horas de pedidos:', e.message); return { n: 0, m: {} }; });
+filas.forEach((r) => {
+  const t = String(r.d).toUpperCase(), mm = t.match(/([A-Z]{1,3}\d{1,4})\s*[- ]\s*0*(\d{2,})/);
+  const k = mm ? `${mm[1]}-${mm[2]}` : ((t.match(/^0*(\d{2,})$/) || [])[1] || '');
+  const h = k && horas.m[k];
+  if (!h) return;
+  // Solo si es el mismo día que ya calcula Observados (evita cruzar con otra recepción de igual número)
+  const diaLima = (iso) => new Date(Date.parse(iso) - 5 * 3600000).toISOString().slice(0, 10);
+  if (h.rh && r.r && diaLima(h.rh) === r.r) r.rh = h.rh;
+  if (h.ch && r.c && diaLima(h.ch) === r.c) r.ch = h.ch;
+});
+console.log(`Horas: ${horas.n} pedidos en copia local; ${filas.filter((r) => r.rh).length} recepciones y ${filas.filter((r) => r.ch).length} conformidades con hora`);
+
 const lecturas = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('lecturas') || 'null'); } catch (e) { return null; } });
 await ctx.close();
 
