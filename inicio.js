@@ -14,21 +14,35 @@
 
   // Factura: cuenta desde que llegó (o, si aún no llega, desde que se emitió)
   const filtrarDatos = (d) => ({ ...d, filas: (d.filas || []).filter((x) => dia(x.r || x.e) >= INICIO) });
-  // Orden: cuenta desde que se creó o se envió la cotización (lo primero que haya)
-  const filtrarCompras = (c) => ({ ...c, ordenes: (c.ordenes || []).filter((o) => {
-    const f = [o.fc, o.env, o.h && o.h[0] && o.h[0][1]].filter(Boolean).map(dia).sort()[0] || '';
-    return f >= INICIO;
-  }) });
+  // Orden: entra si su cotización empezó desde INICIO, o si sigue en proceso: aprobada y su factura aún no llega
+  // (ninguna factura de Observados tiene su número en «oc»), o si su factura llegó desde INICIO.
+  const numOc = (o) => { const m = String(o.n || o.id || '').match(/^\s*OC[-\s]*0*(\d+)/i); return m ? String(Number(m[1])) : null; };
+  const filtrarCompras = (c, d) => {
+    const llegada = new Map(); // n.º de OC → recepción más reciente de sus facturas
+    ((d && d.filas) || []).forEach((x) => {
+      if (/^S\/?OC$/i.test(String(x.oc || '').trim())) return;
+      (String(x.oc || '').match(/\d+/g) || []).forEach((n) => { const k = String(Number(n)), r = dia(x.r || x.e); if (!llegada.has(k) || r > llegada.get(k)) llegada.set(k, r); });
+    });
+    return { ...c, ordenes: (c.ordenes || []).filter((o) => {
+      const f = [o.fc, o.env, o.h && o.h[0] && o.h[0][1]].filter(Boolean).map(dia).sort()[0] || '';
+      if (f >= INICIO) return true;
+      const n = numOc(o), lleg = n ? llegada.get(n) : undefined;
+      if (o.est === 'aprobada' && lleg === undefined) return true; // en proceso: esperando la llegada
+      return lleg !== undefined && lleg >= INICIO;
+    }) };
+  };
 
   if (INICIO) {
     const fetch0 = window.fetch.bind(window);
+    let crudo = null; // datos.json sin filtrar, para saber qué OC ya tienen factura
+    const datosCrudos = () => (crudo = crudo || fetch0('datos.json?v=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
     window.fetch = async (u, opc) => {
       const r = await fetch0(u, opc);
       const url = typeof u === 'string' ? u : (u && u.url) || '';
       const nom = url.split('?')[0].split('/').pop();
       if (!r.ok || (nom !== 'datos.json' && nom !== 'compras.json')) return r;
       const j = await r.json();
-      const out = nom === 'datos.json' ? filtrarDatos(j) : filtrarCompras(j);
+      const out = nom === 'datos.json' ? filtrarDatos(j) : filtrarCompras(j, await datosCrudos());
       return new Response(JSON.stringify(out), { status: 200, headers: { 'Content-Type': 'application/json' } });
     };
   }

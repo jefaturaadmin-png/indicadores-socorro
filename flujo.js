@@ -139,7 +139,9 @@
     let segs = [];
     if (o) segs = segs.concat(o.segs.map((s) => ({ ...s, q: s.q || TRK[s.k].q })));
     const exacta = !!(o && f && f.ocs && f.ocs.includes(o.num));
-    if (o && f && o.apr !== null) {
+    if (o && !f && o.apr !== null && o.sit === 'ok') {
+      segs.push({ k: 's34', q: 'prov', a: o.apr, b: AHORA, d: dd(o.apr, AHORA), abierto: 1, txt: 'Esperando la llegada', emi: null, ha: 1 });
+    } else if (o && f && o.apr !== null) {
       const z = ocRec(o.apr, f.rTxt);
       if (z) segs.push({ k: 's34', q: 'prov', a: o.apr, b: f.p.r, d: z.d, dia: z.dia, est: !exacta, emi: f.p.e, ha: 1, hb: f.H.r });
       else if (f.s === 'T') segs.push({ k: 's34', q: 'prov', a: o.apr, b: AHORA, d: dd(o.apr, AHORA), abierto: 1, txt: ETA.T, emi: f.p.e, ha: 1 });
@@ -153,7 +155,7 @@
     const completa = !!(o && f && f.p.l !== null);
     const enCurso = ult ? !!ult.abierto : false;
     let estado;
-    if (f) estado = ETA[f.s] || f.s; else estado = o.sit === 'ok' ? 'OC con conformidad · factura no ubicada' : o.sit === 'rech' ? 'Cerrada sin compra' : o.sit === 'comp' ? 'Respuesta por revisar' : o.sit === 'prov' ? 'Esperando al proveedor' : 'Sin enviar';
+    if (f) estado = ETA[f.s] || f.s; else estado = o.sit === 'ok' ? 'Esperando la llegada' : o.sit === 'rech' ? 'Cerrada sin compra' : o.sit === 'comp' ? 'Respuesta por revisar' : o.sit === 'prov' ? 'Esperando al proveedor' : 'Sin enviar';
     return { segs, ini, total, completa, enCurso, estado, o, f };
   }
 
@@ -239,7 +241,8 @@
 
   /* ---------- 2. recorrido de cada orden o factura ---------- */
   function pintarLista() {
-    const base = vista === 'ord' ? filtro(ORD) : filtro(FAC);
+    // «Por factura» también muestra las órdenes que aún no tienen factura (en cotización o esperando la llegada)
+    const base = vista === 'ord' ? filtro(ORD) : filtro(FAC).concat(filtro(ORD).filter((o) => !o.fac && o.sit !== 'rech'));
     const est = $('gEst').value, txt = $('gTxt').value.trim().toUpperCase().replace(/\s+/g, '');
     let L = base.map((x) => ({ x, c: cadena(x) })).filter(({ x, c }) =>
       (!est || (est === 'comp' && c.completa) || (est === 'curso' && c.enCurso) || (est === 'cerr' && !c.enCurso) || (est === 'vinc' && (x.tipo === 'ord' ? x.fac : x.ord))) &&
@@ -247,20 +250,22 @@
     const ord = $('gOrd').value;
     L.sort((a, b) => (ord === 'lento' ? b.c.total - a.c.total : (b.c.ini || 0) - (a.c.ini || 0)));
     const vis = L.slice(0, mostrar); VIS = vis;
-    $('gCuenta').textContent = `${num(L.length, 0)} ${vista === 'ord' ? 'órdenes' : 'facturas'}${L.length > vis.length ? ` · se muestran ${vis.length}` : ''}`;
+    const nO = vista === 'ord' ? 0 : L.filter((v) => v.x.tipo === 'ord').length;
+    $('gCuenta').textContent = `${num(L.length - nO, 0)} ${vista === 'ord' ? 'órdenes' : 'facturas'}${nO ? ` + ${num(nO, 0)} OC sin factura` : ''}${L.length > vis.length ? ` · se muestran ${vis.length}` : ''}`;
     $('gMas').hidden = L.length <= vis.length;
     $('gFilas').innerHTML = vis.map(({ x, c }, iFila) => {
       const tag = () => '';
       const otro = x.tipo === 'ord' ? (x.fac ? `→ ${esc(x.fac.id)}${tag(x.exacta)}` : '') : x.ord ? `← ${esc(x.ord.id)}${tag(x.exacta)}` : x.sinOc ? 'Sin orden de compra' : x.oc ? `OC ${esc(x.oc)} · no está en Compras` : '';
       // 6 tramos fijos: hecho, en curso, sin fecha, pendiente o no aplica
       const T = TR.map((tr) => ({ tr, d: null, est: '', a: null, b: null, n: 0 }));
-      c.segs.forEach((sg) => { const i = TR.findIndex((tr) => tr.k === sg.k); const o = T[i]; o.d = (o.d || 0) + sg.d; o.n++; o.a = o.a ?? sg.a; o.b = sg.b; if (sg.abierto) o.est = 'curso'; else if (!o.est) o.est = 'ok'; if (sg.est) o.estim = 1; if (sg.dia !== undefined) o.dia = sg.dia; if (o.n === 1) o.ha = sg.ha; o.hb = sg.hb; if (sg.k === 's34') { o.emi = sg.emi ?? null; o.desdeEmi = sg.desdeEmi; } });
+      c.segs.forEach((sg) => { const i = TR.findIndex((tr) => tr.k === sg.k); const o = T[i]; o.d = (o.d || 0) + sg.d; o.n++; o.a = o.a ?? sg.a; o.b = sg.b; if (sg.abierto) o.est = 'curso'; else if (!o.est) o.est = 'ok'; if (sg.est) o.estim = 1; if (sg.dia !== undefined) o.dia = sg.dia; if (o.n === 1) o.ha = sg.ha; o.hb = sg.hb; if (sg.k === 's34') { o.emi = sg.emi ?? null; o.desdeEmi = sg.desdeEmi; o.espera = sg.txt === 'Esperando la llegada'; } });
       const ult = T.reduce((m, o, i) => (o.est ? i : m), -1);
       const sinOrden = x.tipo === 'fac' && !x.ord;
       T.forEach((o, i) => { if (!o.est) o.est = i < ult ? (sinOrden && i < 3 ? 'na' : 'sd') : sinOrden && i < 3 ? 'na' : 'pend'; });
       // Detalle de la emisión dentro de OC → recepción (solo si hay XML)
       const detEmi = (o) => {
         if (o.tr.k !== 's34' || o.est === 'na' || o.est === 'pend' || o.est === 'sd') return '';
+        if (o.espera) return '<br>Esperando la llegada: la factura aún no se recepciona';
         if (o.desdeEmi) return '<br>Sin orden de compra: se cuenta desde la emisión';
         if (o.emi === null || o.emi === undefined) return '<br>Sin fecha de emisión (no hay XML): no se separa';
         const a = o.a, b = o.est === 'curso' ? AHORA : o.b;
