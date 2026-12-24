@@ -140,8 +140,8 @@ td.recorrido { white-space: nowrap }
 .kpi.grande b { font-size: 32px; color: var(--brand) }
 @media (max-width: 900px) { .kpiFila { grid-template-columns: 1fr 1fr } .kpi.grande { grid-column: 1 / -1 } }
 
-/* línea de metro: 8 estaciones a igual distancia */
-.metro { list-style: none; margin: 0 0 10px; padding: 0 0 4px; height: 112px; display: grid; grid-template-columns: repeat(7, 1fr) 70px }
+/* línea de metro: 7 estaciones a igual distancia */
+.metro { list-style: none; margin: 0 0 10px; padding: 0 0 4px; height: 112px; display: grid; grid-template-columns: repeat(6, 1fr) 70px }
 .metro li { position: relative; display: flex; min-width: 0 }
 .metro .est { width: 0; position: relative; z-index: 2 }
 .metro .pto { position: absolute; left: -15px; top: 31px; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 3px solid var(--fg); font-size: 12.5px; font-weight: 800; display: grid; place-items: center }
@@ -344,7 +344,7 @@ td.lento { font-weight: 600 }
 .nombres8 span { position: absolute; transform: translateX(-50%); white-space: nowrap }
 .nombres8 span:first-child { transform: none } .nombres8 span:last-child { transform: translateX(-100%) }
 .filas { border-top: 0 }
-.mini8 { display: grid; grid-template-columns: repeat(7, 1fr); margin: 0 6px; height: 34px; align-items: end }
+.mini8 { display: grid; grid-template-columns: repeat(6, 1fr); margin: 0 6px; height: 34px; align-items: end }
 .t8 { position: relative; height: 34px; cursor: default }
 .t8 .lab { position: absolute; left: 0; right: 0; top: 2px; text-align: center; font-size: 11px; font-weight: 600; color: #344054; white-space: nowrap }
 .t8 .ln { position: absolute; left: 0; right: 0; bottom: 8px; height: 4px; border-radius: 2px; background: #E4E7EC }
@@ -386,3 +386,6 @@ td.lento { font-weight: 600 }
 .dlgBtns button { border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; font: 600 13px var(--f) }
 .dlgBtns .prim { background: var(--naranja); border-color: var(--naranja); color: #fff }
 .dlgBtns .prim:hover { background: var(--brand); border-color: var(--brand) }
+
+/* 24/12: punto de la emisión (XML) dentro del tramo OC → recepción */
+.t8 .ln .emi { position: absolute; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; border: 1.5px solid var(--c); box-sizing: border-box }

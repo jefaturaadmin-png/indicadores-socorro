@@ -1,4 +1,6 @@
 /* Flujo completo: de la cotización a la factura ingresada en LolFar, en una sola línea.
+   Tramo principal del medio: OC con conformidad → recepción (siempre, haya o no XML). La emisión de la factura
+   solo se usa como detalle dentro de ese tramo cuando hay XML.
    Junta compras.json (Sistema de Compras) y datos.json (Observados).
    Unión orden → factura:
    - EXACTA cuando Recepción puso en Observados la orden de compra de la factura (campo «oc»: «686», «686, 690» o «S/OC»).
@@ -14,19 +16,20 @@
     alm: { n: 'Ingreso LolFar', c: 'var(--q-alm)' },
   };
   // Hitos (estaciones) y tramos entre ellos, en orden
-  const HITOS = ['Cotización enviada', '1.ª respuesta', 'OC con conformidad', 'Factura emitida', 'Llegó a almacén', 'Revisada', 'Conformidad de Compras', 'Ingresada en LolFar'];
+  // La emisión de la factura (XML) no siempre existe: el tramo principal es OC → recepción;
+  // la emisión queda como detalle dentro de ese tramo cuando hay XML.
+  const HITOS = ['Cotización enviada', '1.ª respuesta', 'OC con conformidad', 'Llegó a almacén', 'Revisada', 'Conformidad de Compras', 'Ingresada en LolFar'];
   const TR = [
     { k: 's1', q: 'prov', n: 'Responde la cotización', u: 'órdenes' },
     { k: 's2', q: 'comp', n: 'Revisión y rondas de observación', u: 'órdenes' },
-    { k: 's3', q: 'prov', n: 'Emite la factura', u: 'órdenes con factura', est: 1 },
-    { k: 's4', dia: 1, q: 'prov', n: 'Despacho hasta la llegada', u: 'facturas' },
+    { k: 's34', dia: 1, q: 'prov', n: 'De la OC a la recepción', u: 'facturas con OC', est: 1 },
     { k: 's5', dia: 1, q: 'rec', n: 'Revisión en recepción', u: 'facturas' },
     { k: 's6', dia: 1, q: 'comp', n: 'Conformidad de Compras', u: 'facturas' },
     { k: 's7', dia: 1, q: 'alm', n: 'Ingreso a LolFar', u: 'facturas' },
   ];
   const TRK = Object.fromEntries(TR.map((t) => [t.k, t]));
   const ETA = { T: 'En tránsito', R: 'Por revisar', V: 'Por dar conformidad', C: 'Por ingresar a LolFar', L: 'Ingresada en LolFar', X: 'Cerrada (devuelta/anulada)' };
-  const ABIERTO_F = { T: ['s4', 'e'], R: ['s5', 'r'], V: ['s6', 'v'], C: ['s7', 'c'] };
+  const ABIERTO_F = { R: ['s5', 'r'], V: ['s6', 'v'], C: ['s7', 'c'] }; // «En tránsito» (T) se arma en cadena(), desde la OC
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -40,6 +43,14 @@
   const t = (f) => { if (!f) return null; const x = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(f) ? f + 'T00:00:00-05:00' : f); return Number.isNaN(x) ? null : x; };
   const dd = (a, b) => (a === null || b === null ? null : Math.max(0, (b - a) / 86400000));
   const diaLima = (ms) => new Date(ms - 5 * 3600000).toISOString().slice(0, 10);
+  // OC → recepción: la OC tiene hora; la recepción hoy es solo día. Si la recepción no trae hora se cuentan
+  // días calendario de Lima (mismo día = 0); si algún día trae hora (ISO), se usa el tiempo real.
+  const soloDia = (f) => /^\d{4}-\d{2}-\d{2}$/.test(String(f || ''));
+  const ocRec = (apr, rTxt) => {
+    const r = t(rTxt);
+    if (apr === null || r === null) return null;
+    return soloDia(rTxt) ? { d: Math.max(0, Math.round((r - t(diaLima(apr))) / 86400000)), dia: 1 } : { d: dd(apr, r), dia: 0 };
+  };
   const fTxt = (ms) => (ms === null ? '' : new Date(ms).toLocaleString('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit', year: '2-digit' }));
   const fhTxt = (ms) => (ms === null ? '' : new Date(ms).toLocaleString('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }));
   const mediana = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -58,8 +69,8 @@
   function deFactura(x) {
     const p = { e: t(x.e), r: t(x.r), v: t(x.v), c: t(x.c), l: t(x.l) };
     const segs = [];
-    let prev = p.e, prevK = 'e';
-    [['r', 's4'], ['v', 's5'], ['c', 's6'], ['l', 's7']].forEach(([k, s]) => {
+    let prev = p.r, prevK = 'r';
+    [['v', 's5'], ['c', 's6'], ['l', 's7']].forEach(([k, s]) => {
       if (p[k] === null) return;
       if (prev !== null) segs.push({ k: s, a: prev, b: p[k], de: prevK, d: dd(prev, p[k]) });
       prev = p[k]; prevK = k;
@@ -68,14 +79,14 @@
     if (ab && prev !== null) segs.push({ k: ab[0], a: prev, b: AHORA, d: dd(prev, AHORA), abierto: 1, txt: ETA[x.s] });
     // Medianas con la misma regla que la sección de facturas
     const st = {
-      s4: p.e !== null && p.r !== null ? dd(p.e, p.r) : null,
+      s4: p.e !== null && p.r !== null ? dd(p.e, p.r) : null, // detalle: emisión → recepción (solo con XML)
       s5: p.r !== null && p.v !== null ? dd(p.r, p.v) : null,
       s6: (p.v ?? p.r) !== null && p.c !== null ? dd(p.v ?? p.r, p.c) : null,
       s7: (p.c ?? p.r) !== null && p.l !== null ? dd(p.c ?? p.r, p.l) : null,
     };
     const oc = String(x.oc || '').trim(), sinOc = /^S\/?OC$/i.test(oc);
     const ocs = sinOc ? [] : (oc.match(/\d+/g) || []).map((n) => String(Number(n)));
-    return { tipo: 'fac', id: x.d, prov: x.p || '(sin proveedor)', key: clave(x.p), emp: x.emp, s: x.s, p, segs, st, o: x.o || 0, oc, ocs, sinOc,
+    return { tipo: 'fac', id: x.d, prov: x.p || '(sin proveedor)', key: clave(x.p), emp: x.emp, s: x.s, p, rTxt: x.r, segs, st, o: x.o || 0, oc, ocs, sinOc,
       mes: String(x.e || x.r || '').slice(0, 7), ini: p.e ?? p.r, fin: p.l, cerrada: x.s === 'L' || x.s === 'X' };
   }
 
@@ -107,8 +118,13 @@
     const usadas = new Set(), porNum = new Map();
     ORD.forEach((o) => { if (o.num) porNum.set(o.num, o); });
     const atar = (o, f, exacta) => {
-      if (!f.ord) { f.ord = o; f.exacta = exacta; }
-      if (!o.fac) { o.fac = f; o.exacta = exacta; if (o.apr !== null && f.p.e !== null) o.st.s3 = dd(o.apr, f.p.e); }
+      if (!f.ord) {
+        f.ord = o; f.exacta = exacta;
+        const z = ocRec(o.apr, f.rTxt);
+        if (z) f.st.s34 = z.d;
+        if (o.apr !== null && f.p.e !== null) f.st.s3 = dd(o.apr, f.p.e); // detalle: OC → emisión (solo con XML)
+      }
+      if (!o.fac) { o.fac = f; o.exacta = exacta; }
       usadas.add(f.id);
     };
     // 1. Exacta: la orden que puso Recepción en Observados
@@ -130,7 +146,13 @@
     let segs = [];
     if (o) segs = segs.concat(o.segs.map((s) => ({ ...s, q: s.q || TRK[s.k].q })));
     const exacta = !!(o && f && f.ocs && f.ocs.includes(o.num));
-    if (o && f && o.apr !== null && f.p.e !== null) segs.push({ k: 's3', q: 'prov', a: o.apr, b: f.p.e, d: dd(o.apr, f.p.e), est: !exacta });
+    if (o && f && o.apr !== null) {
+      const z = ocRec(o.apr, f.rTxt);
+      if (z) segs.push({ k: 's34', q: 'prov', a: o.apr, b: f.p.r, d: z.d, dia: z.dia, est: !exacta, emi: f.p.e });
+      else if (f.s === 'T') segs.push({ k: 's34', q: 'prov', a: o.apr, b: AHORA, d: dd(o.apr, AHORA), abierto: 1, txt: ETA.T, emi: f.p.e });
+    } else if (f && !o && f.s === 'T' && f.p.e !== null) {
+      segs.push({ k: 's34', q: 'prov', a: f.p.e, b: AHORA, d: dd(f.p.e, AHORA), abierto: 1, txt: 'En tránsito desde la emisión', emi: f.p.e, desdeEmi: 1 });
+    }
     if (f) segs = segs.concat(f.segs.map((s) => ({ ...s, q: TRK[s.k].q })));
     const ini = o ? o.ini : f.ini;
     const ult = segs.length ? segs[segs.length - 1] : null;
@@ -183,10 +205,13 @@
   function pintarLinea() {
     const O = filtro(ORD), F = filtro(FAC);
     const S = TR.map((tr) => {
-      const L = tr.k <= 's3' ? O : F;
+      const L = tr.k === 's1' || tr.k === 's2' ? O : F;
       const v = L.map((x) => x.st[tr.k]).filter((y) => y !== null && y !== undefined);
-      return { ...tr, med: mediana(v), n: v.length, est: tr.est ? L.some((x) => x.fac && !x.exacta) : 0 };
+      return { ...tr, med: mediana(v), n: v.length, est: tr.est ? L.some((x) => x.ord && !x.exacta && x.st.s34 != null) : 0 };
     });
+    // Detalle del tramo OC → recepción, solo con las facturas que tienen XML (fecha de emisión)
+    const conXml = F.filter((x) => x.st.s34 != null && x.st.s3 != null && x.st.s4 != null);
+    const det = conXml.length ? { a: mediana(conXml.map((x) => x.st.s3)), b: mediana(conXml.map((x) => x.st.s4)), n: conXml.length } : null;
     const suma = S.reduce((a, s) => a + (s.med || 0), 0);
     const cot = mediana(O.filter((x) => x.st.s1 !== null && x.st.s2 !== null).map((x) => x.st.s1 + x.st.s2));
     const facTot = mediana(F.filter((x) => x.p.e !== null && x.p.l !== null).map((x) => dd(x.p.e, x.p.l)));
@@ -199,7 +224,8 @@
     // Estaciones a igual distancia
     $('gLinea').innerHTML = `<ol class="metro">${HITOS.map((h, i) => {
       const s = S[i];
-      const tramo = s ? `<div class="tramoM${s.est ? ' est' : ''}" style="--c:${QUIEN[s.q].c}" data-tip="${esc(`<b>${s.n}</b><br>${HITOS[i]} → ${HITOS[i + 1]}<br>Mediana ${durLargo(s.med, s.dia)} · ${num(s.n, 0)} ${s.u}<br>Lo tiene: ${QUIEN[s.q].n}${s.est ? '<br><i>Unión orden–factura estimada</i>' : ''}`)}">` +
+      const extra = s && s.k === 's34' ? `<br>Con o sin XML: cuenta desde la OC hasta la recepción.${det ? `<br>Detalle con XML (${num(det.n, 0)} facturas): OC → emisión ${durLargo(det.a, 1)} · emisión → recepción ${durLargo(det.b, 1)}` : '<br>Aún no hay facturas con XML para el detalle.'}` : '';
+      const tramo = s ? `<div class="tramoM${s.est ? ' est' : ''}" style="--c:${QUIEN[s.q].c}" data-tip="${esc(`<b>${s.n}</b><br>${HITOS[i]} → ${HITOS[i + 1]}<br>Mediana ${durLargo(s.med, s.dia)} · ${num(s.n, 0)} ${s.u}<br>Lo tiene: ${QUIEN[s.q].n}${extra}${s.est ? '<br><i>Incluye uniones orden–factura estimadas</i>' : ''}`)}">` +
         `<span class="dur">${dur(s.med, s.dia)}<em class="pct">${num(((s.med || 0) / (suma || 1)) * 100, 0)}%</em></span><span class="quien">${QUIEN[s.q].n}</span><span class="raya"></span></div>` : '';
       return `<li><div class="est"><span class="pto">${i + 1}</span><span class="nomH">${esc(h)}</span></div>${tramo}</li>`;
     }).join('')}</ol>`;
@@ -221,17 +247,32 @@
     $('gFilas').innerHTML = vis.map(({ x, c }) => {
       const tag = (e) => (e ? '' : ' <em>estimada</em>');
       const otro = x.tipo === 'ord' ? (x.fac ? `→ ${esc(x.fac.id)}${tag(x.exacta)}` : '') : x.ord ? `← ${esc(x.ord.id)}${tag(x.exacta)}` : x.sinOc ? 'Sin orden de compra' : x.oc ? `OC ${esc(x.oc)} · no está en Compras` : '';
-      // 7 tramos fijos: hecho, en curso, sin fecha, pendiente o no aplica
+      // 6 tramos fijos: hecho, en curso, sin fecha, pendiente o no aplica
       const T = TR.map((tr) => ({ tr, d: null, est: '', a: null, b: null, n: 0 }));
-      c.segs.forEach((sg) => { const i = TR.findIndex((tr) => tr.k === sg.k); const o = T[i]; o.d = (o.d || 0) + sg.d; o.n++; o.a = o.a ?? sg.a; o.b = sg.b; if (sg.abierto) o.est = 'curso'; else if (!o.est) o.est = 'ok'; if (sg.est) o.estim = 1; });
+      c.segs.forEach((sg) => { const i = TR.findIndex((tr) => tr.k === sg.k); const o = T[i]; o.d = (o.d || 0) + sg.d; o.n++; o.a = o.a ?? sg.a; o.b = sg.b; if (sg.abierto) o.est = 'curso'; else if (!o.est) o.est = 'ok'; if (sg.est) o.estim = 1; if (sg.dia !== undefined) o.dia = sg.dia; if (sg.k === 's34') { o.emi = sg.emi ?? null; o.desdeEmi = sg.desdeEmi; } });
       const ult = T.reduce((m, o, i) => (o.est ? i : m), -1);
       const sinOrden = x.tipo === 'fac' && !x.ord;
       T.forEach((o, i) => { if (!o.est) o.est = i < ult ? (sinOrden && i < 3 ? 'na' : 'sd') : sinOrden && i < 3 ? 'na' : 'pend'; });
+      // Detalle de la emisión dentro de OC → recepción (solo si hay XML)
+      const detEmi = (o) => {
+        if (o.tr.k !== 's34' || o.est === 'na' || o.est === 'pend' || o.est === 'sd') return '';
+        if (o.desdeEmi) return '<br>Sin orden de compra: se cuenta desde la emisión';
+        if (o.emi === null || o.emi === undefined) return '<br>Sin fecha de emisión (no hay XML): no se separa';
+        const a = o.a, b = o.est === 'curso' ? AHORA : o.b;
+        if (o.emi < t(diaLima(a))) return `<br>Factura emitida: ${fTxt(o.emi)} (antes de la conformidad de la OC)`;
+        return `<br>Factura emitida: ${fTxt(o.emi)}<br>OC → emisión: ${durLargo(dd(t(diaLima(a)), o.emi), 1)} · emisión → ${o.est === 'curso' ? 'hoy' : 'recepción'}: ${durLargo(dd(o.emi, b), 1)}`;
+      };
+      const ptoEmi = (o) => {
+        if (o.tr.k !== 's34' || o.desdeEmi || o.emi === null || o.emi === undefined || !(o.est === 'ok' || o.est === 'curso')) return '';
+        const a = t(diaLima(o.a)), b = o.est === 'curso' ? AHORA : o.b, w = b - a;
+        const pc = w > 0 ? Math.min(100, Math.max(0, ((o.emi - a) / w) * 100)) : 50;
+        return `<span class="emi" style="left:${pc.toFixed(1)}%"></span>`;
+      };
       const tramos = T.map((o, i) => {
-        const q = QUIEN[o.tr.q], vis2 = o.est === 'ok' || o.est === 'curso';
-        const tip = `<b>${HITOS[i]} → ${HITOS[i + 1]}</b><br>${q.n}${vis2 ? ` · ${durLargo(o.d, o.tr.dia && o.est !== 'curso')}` : ''}<br>` +
-          (o.est === 'curso' ? `En curso desde ${fTxt(o.a)}` : o.est === 'ok' ? `${fTxt(o.a)} → ${fTxt(o.b)}${o.estim ? '<br><i>Unión orden–factura estimada</i>' : ''}` : o.est === 'sd' ? 'Paso hecho, sin fecha registrada' : o.est === 'na' ? (x.sinOc ? 'Compra sin orden de compra (S/OC)' : x.oc ? `La OC ${esc(x.oc)} no está en el Sistema de Compras` : 'Factura sin orden de compra registrada en Observados') : 'Aún no llega a este paso');
-        return `<div class="t8 ${o.est}${i <= ult && o.est !== 'na' ? ' a' : ''}${o.est === 'ok' || o.est === 'sd' ? ' b' : ''}" style="--c:${q.c}" data-tip="${esc(tip)}"><span class="lab">${vis2 ? dur(o.d, o.tr.dia && o.est !== 'curso') : ''}</span><span class="ln"></span></div>`;
+        const q = QUIEN[o.tr.q], vis2 = o.est === 'ok' || o.est === 'curso', dia = (o.dia ?? o.tr.dia) && o.est !== 'curso';
+        const tip = `<b>${HITOS[i]} → ${HITOS[i + 1]}</b><br>${q.n}${vis2 ? ` · ${durLargo(o.d, dia)}` : ''}<br>` +
+          (o.est === 'curso' ? `En curso desde ${o.tr.k === 's34' && !o.desdeEmi ? fhTxt(o.a) : fTxt(o.a)}${detEmi(o)}` : o.est === 'ok' ? `${o.tr.k === 's34' ? fhTxt(o.a) : fTxt(o.a)} → ${fTxt(o.b)}${detEmi(o)}${o.estim ? '<br><i>Unión orden–factura estimada</i>' : ''}` : o.est === 'sd' ? 'Paso hecho, sin fecha registrada' : o.est === 'na' ? (x.sinOc ? 'Compra sin orden de compra (S/OC)' : x.oc ? `La OC ${esc(x.oc)} no está en el Sistema de Compras` : 'Factura sin orden de compra registrada en Observados') : 'Aún no llega a este paso');
+        return `<div class="t8 ${o.est}${i <= ult && o.est !== 'na' ? ' a' : ''}${o.est === 'ok' || o.est === 'sd' ? ' b' : ''}" style="--c:${q.c}" data-tip="${esc(tip)}"><span class="lab">${vis2 ? dur(o.d, dia) : ''}</span><span class="ln">${ptoEmi(o)}</span></div>`;
       }).join('');
       const cls = c.enCurso ? 'curso' : x.tipo === 'fac' && x.s === 'X' ? 'cerr' : c.segs.length ? 'ok' : '';
       return `<li><div class="qui"><b>${esc(x.id)}</b><span>${esc(NOMBRE.get(x.key) || x.prov)}${x.lab ? ' · ' + esc(x.lab) : ''}</span>${otro ? `<span class="otro">${otro}</span>` : `<span>${fTxt(c.ini)}</span>`}</div>` +
@@ -240,10 +281,10 @@
     }).join('') || '<li class="nada">Nada con estos filtros.</li>';
   }
 
-  const CORTO = ['Envío', '1.ª resp.', 'OC', 'Factura', 'Llegada', 'Revisada', 'Conform.', 'LolFar'];
+  const CORTO = ['Envío', '1.ª resp.', 'OC', 'Recepción', 'Revisada', 'Conform.', 'LolFar'];
   function pintar() {
     const n = document.querySelector('.nombres8');
-    if (n && !n.innerHTML) n.innerHTML = CORTO.map((h, i) => `<span style="left:${(i / 7) * 100}%">${h}</span>`).join('');
+    if (n && !n.innerHTML) n.innerHTML = CORTO.map((h, i) => `<span style="left:${(i / (CORTO.length - 1)) * 100}%">${h}</span>`).join('');
     pintarLinea(); pintarLista();
   }
 

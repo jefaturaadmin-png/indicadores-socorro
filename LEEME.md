@@ -39,10 +39,15 @@ Plazos usados para el "% dentro del plazo": llegada 7 días, revisión 2, confor
 
 ## Flujo completo (arriba de la página)
 
-`flujo.js` junta `compras.json` y `datos.json` y muestra el ciclo en una sola línea de 8 hitos
-(cotización enviada → 1.ª respuesta → OC con conformidad → factura emitida → llegada → revisada →
+`flujo.js` junta `compras.json` y `datos.json` y muestra el ciclo en una sola línea de 7 hitos
+(cotización enviada → 1.ª respuesta → OC con conformidad → recepción → revisada →
 conformidad de Compras → ingresada en LolFar), con la mediana de cada tramo, quién lo tiene y cuánto pesa
 en el total; debajo, el recorrido de cada factura u orden en una sola barra, en la misma escala.
+
+El tramo del medio es **OC con conformidad → recepción** y se mide siempre, haya o no XML (no todas las facturas
+lo tienen). Como la recepción hoy es solo día, se cuentan días calendario de Lima (mismo día = «mismo día»); si
+algún día la recepción trae hora, se usa el tiempo real. Cuando hay XML, la fecha de emisión aparece como un punto
+dentro del tramo y su desglose (OC → emisión, emisión → recepción) en el tooltip; es solo un detalle.
 
 Unión orden → factura:
 - **Exacta** desde el 19/12/2026: en Observados, Recepción no puede registrar la revisión sin poner la orden de compra
