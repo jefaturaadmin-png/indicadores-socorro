@@ -19,6 +19,15 @@
   </div>
 </header>
 
+<dialog id="dlgInicio" class="dlg">
+  <form method="dialog">
+    <h2>Fecha de inicio</h2>
+    <p class="sub">Los indicadores solo cuentan desde esta fecha: facturas recibidas desde ese día y órdenes cuya cotización empezó desde ese día. Queda guardada en este navegador.</p>
+    <label>Desde<input id="inicioFecha" type="date"></label>
+    <div class="dlgBtns"><button value="todo" formnovalidate>Ver todo</button><button value="cancel" formnovalidate>Cancelar</button><button value="ok" class="prim">Guardar</button></div>
+  </form>
+</dialog>
+
 <dialog id="dlgDet" class="dlg dlgDet">
   <div class="detCab"><h2 id="detTit">Factura y orden de compra</h2><button type="button" id="detCerrar" class="detX" aria-label="Cerrar">×</button></div>
   <div id="detCuerpo"></div>
@@ -170,6 +179,7 @@
 </main>
 
 <div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="inicio.js"></script>
 <script src="app.js"></script>
 <script src="compras.js"></script>
 <script src="flujo.js"></script>

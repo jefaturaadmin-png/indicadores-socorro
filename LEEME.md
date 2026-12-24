@@ -96,3 +96,11 @@ los publica cifrados en `detalle.enc` (AES-GCM, clave derivada con PBKDF2). La p
 guarda solo en ese navegador. Para activarlo: GitHub → Settings → Secrets and variables → Actions → secreto
 **DETALLE_CLAVE** con la clave que quieras, y actualizar. Los XML salen de la copia que Observados ya tiene en el
 navegador del robot (0 lecturas) y abarcan los últimos 150 días.
+
+
+## Fecha de inicio (clic en el logo «fs»)
+
+Toda la página cuenta solo desde una fecha (por defecto **22/12/2026**, `INICIO_DEF` en `inicio.js`): facturas
+recibidas desde ese día (o emitidas, si aún no llegan) y órdenes cuya cotización empezó desde ese día. Se cambia
+con un clic en el logo «fs» y queda guardada en ese navegador; «Ver todo» quita el límite. Para cambiarla para
+todos, se cambia `INICIO_DEF`.
